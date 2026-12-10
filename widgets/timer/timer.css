@@ -1,0 +1,69 @@
+/* Timer styles ("tm-" prefix). */
+
+.tm { height: 100%; padding: 8px 10px 8px 14px; display: flex; align-items: center; gap: 8px; }
+.tm-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tm-label {
+  font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.tm-time {
+  align-self: flex-start; max-width: 100%; padding: 0;
+  background: transparent; border: none; text-align: left;
+  font-size: 1.8rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.tm.is-paused .tm-time { color: var(--muted); }
+.tm.is-done .tm-time { color: var(--accent); animation: tm-blink 1s steps(2, start) 3; }
+@keyframes tm-blink { to { opacity: 0.35; } }
+
+.tm-bar { height: 4px; border-radius: 2px; background: var(--surface-hi); overflow: hidden; margin-top: 4px; }
+.tm-bar-fill { height: 100%; border-radius: 2px; background: var(--accent); }
+.tm.is-done .tm-bar-fill { background: var(--green); }
+
+.tm-controls { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+.tm-btn {
+  width: 34px; height: 34px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--surface-hi); border: none; color: var(--text);
+  font-size: 0.75rem; font-weight: 700;
+}
+.tm-btn:disabled { opacity: 0.4; cursor: default; }
+.tm-play { background: var(--accent); color: var(--accent-text); }
+.tm-play .tm-icon { display: flex; }
+.tm-play .icon { fill: currentColor; }
+
+/* Short tiles (1 row): two stacked buttons, a slightly smaller time */
+@container widget (max-height: 100px) {
+  .tm { padding-right: 8px; gap: 6px; }
+  .tm-controls { gap: 4px; }
+  .tm-btn { width: 30px; height: 30px; }
+  .tm-plus { display: none; }
+  .tm-time { font-size: 1.55rem; }
+}
+/* Narrow (1 column): time + play only, stacked and centred */
+@container widget (max-width: 120px) {
+  .tm { flex-direction: column; justify-content: center; padding: 6px; gap: 4px; }
+  .tm-main { align-items: center; width: 100%; }
+  .tm-time { align-self: center; font-size: 1.15rem; }
+  .tm-label { font-size: 0.62rem; max-width: 100%; }
+  .tm-bar { width: 100%; }
+  .tm-controls { flex-direction: row; }
+  .tm-controls .tm-btn:not(.tm-play) { display: none; }
+  .tm-btn { width: 28px; height: 28px; }
+}
+@container widget (max-width: 120px) and (max-height: 100px) {
+  .tm-label, .tm-bar { display: none; }
+}
+/* Big tiles */
+@container widget (min-height: 150px) and (min-width: 200px) {
+  .tm { flex-direction: column; align-items: stretch; justify-content: center; padding: 14px; gap: 14px; }
+  .tm-time { font-size: 3rem; }
+  .tm-controls { flex-direction: row; justify-content: center; gap: 12px; }
+  .tm-btn { width: 44px; height: 44px; font-size: 0.85rem; }
+  .tm-plus { display: flex; }
+}
+
+/* Settings */
+.tm-duration { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tm-presets { flex-wrap: nowrap; gap: 6px; }
+.tm-presets .btn { flex: 1 1 0; min-width: 0; padding-left: 4px; padding-right: 4px; white-space: nowrap; }

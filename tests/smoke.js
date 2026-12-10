@@ -541,6 +541,35 @@ async function main() {
   await sleep(100);
   check('past dates count up', cdEl.querySelector('.cd-value').textContent === '3' && cdEl.querySelector('.cd-unit').textContent === 'days ago');
 
+  // ── Timer: start/pause, done alarm, finished while away, stopwatch ──
+  const tm = app.widgets.add('timer');
+  await sleep(450);
+  const tmEl = /** @type {HTMLElement} */ ($(`[data-id="${tm.id}"]`));
+  const tmPlay = /** @type {HTMLElement} */ (tmEl.querySelector('.tm-play'));
+  check('timer starts at its duration', tmEl.querySelector('.tm-time').textContent === '5:00' && tmPlay.getAttribute('aria-label') === 'Start');
+  tmPlay.click();
+  await sleep(1300);
+  tmPlay.click();
+  await sleep(450);
+  const tmP = byId(tm.id).props;
+  check('start and pause keep the time counted', tmP.startedAt === 0 && tmP.elapsed >= 1200 && tmP.elapsed < 2000
+    && tmEl.querySelector('.tm-time').textContent === '4:59' && tmEl.querySelector('.tm').classList.contains('is-paused'), JSON.stringify(tmP));
+  /** @type {HTMLElement} */ (tmEl.querySelector('.tm-plus')).click();
+  await sleep(50);
+  check('+1 adds a minute', tmEl.querySelector('.tm-time').textContent === '5:59');
+  app.widgets.update(tm.id, { duration: 1, elapsed: 0, startedAt: 0 });
+  await sleep(50);
+  tmPlay.click();
+  await sleep(1400);
+  check('when it runs out: done state and a message', tmEl.querySelector('.tm').classList.contains('is-done') && tmEl.querySelector('.tm-time').textContent === '0:00'
+    && [...doc.querySelectorAll('.toast')].some((t) => /Tea is done/.test(t.textContent)) && tmPlay.getAttribute('aria-label') === 'Start again');
+  app.widgets.update(tm.id, { duration: 300, elapsed: 0, startedAt: Date.now() - 10 * 60_000 });   // started 10 min ago
+  await sleep(500);
+  check('a timer that ran out while away shows done', tmEl.querySelector('.tm').classList.contains('is-done') && byId(tm.id).props.startedAt === 0);
+  app.widgets.update(tm.id, { mode: 'stopwatch', elapsed: 0, startedAt: Date.now() - 65_000 });
+  await sleep(50);
+  check('stopwatch counts up', tmEl.querySelector('.tm-time').textContent === '1:05' && tmEl.querySelector('.tm-bar').hasAttribute('hidden'));
+
   check('no errors or security-policy violations', errors.length === 0, errors.join(' | '));
 
   // ── First launch seeds defaultLayout ──
