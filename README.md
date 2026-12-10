@@ -72,7 +72,7 @@ core/               the engine (don't edit in clones)
   header.js picker.js settings.js theme.js backup.js api.js
   ui/               h() DOM builder, icons, sheet, confirm, toast, form, charts, menu, announce
 styles/             tokens.css (colours, radii…) + component styles
-widgets/            sample widgets: note, counter, clock, heading (full width), checklist (shared collections), and _template/ (copy it to start a new one)
+widgets/            sample widgets: note, counter, clock, heading (full width), checklist (shared collections), stat (number + trend, app data sources), and _template/ (copy it to start a new one)
 app/                your app's own code (empty in the baseline)
 tests/              unit tests (browser + Node) and the end-to-end smoke test
 .github/workflows/  CI: runs the tests on every push
@@ -226,6 +226,8 @@ const stop = tasks.subscribe((items) => render(items));   // call stop() in dest
 ```
 
 Saved under `<id>:data/<name>`, included in export and import. Items are frozen: change them only through the collection. Pass `{ version, migrations }` if the item shape changes later.
+
+To show an app value (a balance, a total) in a stat tile, register it with `registerStatSource()` from `widgets/stat/stat.js` in `setup()`: see that file's header.
 
 `widgets/checklist/` is a worked example: lists and items live in collections, the widget's props only say which list it shows, and several widgets can show the same list.
 

@@ -1,0 +1,84 @@
+/* Stat tile styles ("st-" prefix). */
+
+.st { height: 100%; display: flex; flex-direction: column; }
+
+.st-tap {
+  flex: 1; min-height: 0; width: 100%; padding: 10px 14px;
+  display: flex; flex-direction: column; justify-content: center;
+  background: transparent; border: none; border-radius: inherit; text-align: left;
+  transition: background 120ms;
+}
+.st-tap:active { background: var(--accent-dim); }
+.st.has-chart .st-tap { flex: 0 0 auto; justify-content: flex-start; padding-bottom: 4px; }
+
+.st-text { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.st-label {
+  font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.st-value {
+  font-size: 1.7rem; font-weight: 700; line-height: 1.1; letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.st-delta {
+  font-size: 0.76rem; color: var(--muted); font-variant-numeric: tabular-nums;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* The arrow and sign carry the direction; colour only adds good/bad. */
+.st-delta.is-good { color: var(--green); }
+.st-delta.is-bad { color: var(--red); }
+
+.st-chart { flex: 1; min-height: 0; padding: 0 8px 8px; overflow: hidden; }
+
+/* ── Size adaptations ── */
+
+/* Charts only fit on tiles at least ~2 rows tall… */
+@container widget (max-height: 130px) {
+  .st-chart { display: none; }
+  .st.has-chart .st-tap { flex: 1; justify-content: center; padding-bottom: 10px; }
+}
+/* …or wide and short: the chart sits beside the number. */
+@container widget (max-height: 130px) and (min-width: 300px) {
+  .st.has-chart { flex-direction: row; }
+  .st.has-chart .st-tap { flex: 0 0 auto; max-width: 55%; }
+  .st.has-chart .st-chart { display: block; padding: 10px 10px 10px 0; }
+}
+/* Short tiles: smaller text */
+@container widget (max-height: 90px) {
+  .st-tap { padding: 6px 12px; }
+  .st-value { font-size: 1.35rem; }
+}
+/* Narrow (1 column): number only, centred */
+@container widget (max-width: 100px) {
+  .st-tap { padding: 6px; align-items: center; text-align: center; }
+  .st-text { align-items: center; max-width: 100%; }
+  .st-value { font-size: 1.15rem; max-width: 100%; }
+  .st-delta { display: none; }
+}
+/* Big tiles: bigger number */
+@container widget (min-height: 250px) and (min-width: 250px) {
+  .st-value { font-size: 2.4rem; }
+  .st-delta { font-size: 0.85rem; }
+}
+
+/* ── Expanded view ── */
+.st-expanded { display: flex; flex-direction: column; gap: 10px; }
+.st-expanded .st-label { font-size: 0.8rem; }
+.st-big { font-size: 2.6rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.st-expanded .st-delta { font-size: 0.9rem; white-space: normal; }
+.st-chart--big { height: 160px; padding: 0; flex: none; }
+.st-add { display: flex; gap: 8px; }
+.st-add .input { flex: 1; min-width: 0; }
+.st-history { list-style: none; margin: 0; padding: 0; }
+.st-history li {
+  display: flex; align-items: center; gap: 10px; padding: 4px 0;
+  border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums;
+}
+.st-h-when { flex: 1; font-size: 0.85rem; color: var(--muted); }
+.st-h-value { font-weight: 600; }
+.st-h-del {
+  width: 34px; height: 34px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: transparent; border: none; color: var(--muted);
+}
+.st-h-del:hover { color: var(--red); background: var(--red-dim); }

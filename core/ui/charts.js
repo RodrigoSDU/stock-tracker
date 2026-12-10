@@ -80,7 +80,7 @@ function hideTip() {
 
 /** Visually hidden data table (screen readers / the table view). */
 function dataTable(caption, rows) {
-  return h('table', { class: 'sr-only' },
+  return h('table', null,
     h('caption', null, caption),
     h('tbody', null, rows.map(([k, v]) => h('tr', null, h('th', { scope: 'row' }, k), h('td', null, v)))));
 }
@@ -92,7 +92,8 @@ function dataTable(caption, rows) {
 function frame(kind, label, draw) {
   const svg = svgEl('svg', { class: 'chart-svg', 'aria-hidden': 'true' });
   const overlay = h('div', { class: 'chart-overlay' });
-  const table = h('div');
+  // sr-only on a wrapper: a <table> ignores the 1px width and would widen the page.
+  const table = h('div', { class: 'sr-only' });
   const root = h('figure', { class: ['chart', `chart-${kind}`], role: 'figure', 'aria-label': label }, svg, overlay, table);
   const redraw = () => {
     const w = svg.clientWidth, hgt = svg.clientHeight;

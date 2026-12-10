@@ -459,6 +459,33 @@ async function main() {
     && !!clNew && clNew !== clList && clLists().some((l) => l.id === clNew) && clEl.querySelectorAll('.cl-item').length === 0);
   while ($('.sheet')) { win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(400); }
 
+  // ── Stat tile: manual values, change, format, trend ──
+  const st = app.widgets.add('stat');
+  app.widgets.place(st.id, { w: 2, h: 2 });
+  await sleep(450);
+  const stEl = /** @type {HTMLElement} */ ($(`[data-id="${st.id}"]`));
+  check('stat starts empty', stEl.querySelector('.st-value').textContent === '–' && /Tap to add/.test(stEl.querySelector('.st-delta').textContent));
+  /** @type {HTMLElement} */ (stEl.querySelector('.st-tap')).click();
+  await sleep(350);
+  const stInput = /** @type {HTMLInputElement} */ ($('.sheet-expanded input[type="number"]'));
+  for (const v of ['100', '120']) {
+    stInput.value = v;
+    stInput.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await sleep(50);
+  }
+  await sleep(450);
+  const stHist = JSON.parse(localStorage.getItem(`${ID}:w/${st.id}/history`) || 'null')?.data || [];
+  check('stat values added in the full view reach the tile', stHist.map((e) => e.v).join() === '100,120'
+    && stEl.querySelector('.st-value').textContent === '120' && $('.sheet-expanded').querySelectorAll('.st-history li').length === 2);
+  const stDelta = stEl.querySelector('.st-delta');
+  check('stat shows the change, coloured by which way is better', /▲ \+20 · 20%/.test(stDelta.textContent) && stDelta.classList.contains('is-good'), stDelta.textContent);
+  check('stat draws a trend line', !stEl.querySelector('.st-chart').hasAttribute('hidden') && !!stEl.querySelector('.st-chart svg path'));
+  win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await sleep(400);
+  app.widgets.update(st.id, { better: 'down', format: 'currency', currency: 'EUR' });
+  await sleep(100);
+  check('stat format and direction settings apply', /€/.test(stEl.querySelector('.st-value').textContent) && stDelta.classList.contains('is-bad'), stEl.querySelector('.st-value').textContent);
+
   check('no errors or security-policy violations', errors.length === 0, errors.join(' | '));
 
   // ── First launch seeds defaultLayout ──
