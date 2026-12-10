@@ -1,0 +1,83 @@
+/* Checklist styles ("cl-" prefix). */
+
+.cl { height: 100%; display: flex; flex-direction: column; padding: 10px 12px 8px; gap: 6px; }
+
+.cl-head { display: flex; align-items: center; gap: 8px; min-height: 22px; }
+.cl-title {
+  flex: 1; min-width: 0;
+  font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cl-count { font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cl-open {
+  width: 28px; height: 28px; margin: -5px -6px -5px 0; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  background: transparent; border: none; color: var(--muted);
+}
+.cl-open:hover { background: var(--surface-hi); color: var(--text); }
+
+/* Progress bar: only shown when the tile is too short for the list */
+.cl-bar { display: none; height: 6px; border-radius: 3px; background: var(--surface-hi); overflow: hidden; }
+.cl-bar-fill { height: 100%; border-radius: 3px; background: var(--accent); transition: width var(--dur) var(--ease); }
+
+.cl-list {
+  list-style: none; margin: 0 -4px; padding: 0;
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+}
+.cl-item { display: flex; align-items: center; gap: 4px; border-radius: var(--r-sm); }
+.cl-label {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px;
+  padding: 5px 4px; cursor: pointer; font-size: 0.9rem; line-height: 1.3;
+}
+.cl-text { min-width: 0; overflow-wrap: anywhere; }
+.cl-check { flex-shrink: 0; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.cl-item.is-done .cl-text,
+.cl-item.is-done .cl-edit-text { color: var(--muted); text-decoration: line-through; }
+
+.cl-empty { margin: 0; flex: 1; font-size: 0.82rem; color: var(--muted); }
+
+.cl-add-input {
+  width: 100%; flex-shrink: 0; padding: 6px 8px; font-size: 0.85rem;
+  background: var(--bg); border: 1px solid transparent; border-radius: var(--r-sm); outline: none;
+}
+.cl-add-input:focus { border-color: var(--accent); }
+
+/* Short tile: title, count and a progress bar */
+@container widget (max-height: 120px) {
+  .cl { justify-content: center; gap: 8px; }
+  .cl-list, .cl-empty, .cl-add-input { display: none; }
+  .cl-bar { display: block; }
+}
+/* Narrow tile (1 column): no add field, smaller text */
+@container widget (max-width: 120px) {
+  .cl { padding: 8px; }
+  .cl-add-input, .cl-open { display: none; }
+  .cl-label { font-size: 0.8rem; gap: 6px; padding: 4px; }
+  .cl-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cl-list { scrollbar-width: none; }
+}
+
+/* ── Expanded view ── */
+.cl-expanded { display: flex; flex-direction: column; gap: 10px; }
+.cl-title-input { font-size: 1.1rem; font-weight: 700; }
+.cl-summary { margin: 0; font-size: 0.85rem; color: var(--muted); }
+.cl-list--edit { margin: 0; overflow: visible; }
+.cl-list--edit .cl-item { gap: 6px; padding: 2px 0; }
+.cl-list--edit .cl-check { width: 22px; height: 22px; margin: 0 4px; }
+.cl-edit-text {
+  flex: 1; min-width: 0; padding: 8px; font-size: 0.95rem;
+  background: transparent; border: 1px solid transparent; border-radius: var(--r-sm); outline: none;
+}
+.cl-edit-text:focus { border-color: var(--accent); background: var(--bg); }
+.cl-icon-btn {
+  width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: transparent; border: none; color: var(--muted);
+}
+.cl-icon-btn:hover { background: var(--surface-hi); color: var(--text); }
+.cl-up .icon { rotate: 90deg; }
+.cl-down .icon { rotate: -90deg; }
+.cl-del:hover { color: var(--red); }
+.cl-list--edit .cl-item:first-child .cl-up,
+.cl-list--edit .cl-item:last-child .cl-down { visibility: hidden; }
+.cl-expanded .cl-add-input { padding: 10px 12px; font-size: 0.95rem; border-color: var(--border); }

@@ -395,6 +395,61 @@ async function main() {
   await sleep(100);
   check('an empty heading gets a placeholder', hdEl.querySelector('.hd').classList.contains('hd--empty') && hdEl.querySelector('.hd-text').hasAttribute('hidden'));
 
+  // ── Checklist: shared collections, synced views, expanded editing, delete list ──
+  const clItems = () => JSON.parse(localStorage.getItem(`${ID}:data/checklist-items`) || 'null')?.data || [];
+  const clLists = () => JSON.parse(localStorage.getItem(`${ID}:data/checklists`) || 'null')?.data || [];
+  const cl = app.widgets.add('checklist', { props: {} });
+  app.widgets.place(cl.id, { w: 2, h: 3 });
+  await sleep(450);
+  const clEl = /** @type {HTMLElement} */ ($(`[data-id="${cl.id}"]`));
+  const clList = byId(cl.id).props.list;
+  check('checklist creates its own list', !!clList && clLists().some((l) => l.id === clList));
+  const clAdd = /** @type {HTMLInputElement} */ (clEl.querySelector('.cl-add-input'));
+  for (const t of ['Milk', 'Eggs', 'Bread']) {
+    clAdd.value = t;
+    clAdd.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  }
+  await sleep(450);
+  check('items are added to the shared collection', clItems().filter((i) => i.list === clList).map((i) => i.text).join() === 'Milk,Eggs,Bread'
+    && clEl.querySelectorAll('.cl-item').length === 3 && clAdd.value === '');
+  /** @type {HTMLInputElement} */ (clEl.querySelector('.cl-check')).click();
+  await sleep(100);
+  check('ticking an item counts it and moves it to the bottom',
+    clEl.querySelector('.cl-count').textContent === '1/3' && clEl.querySelector('.cl-item:last-child .cl-text').textContent === 'Milk');
+  const clCopy = app.widgets.duplicate(cl.id);
+  await sleep(450);
+  const clCopyEl = $(`[data-id="${clCopy.id}"]`);
+  clAdd.value = 'Jam';
+  clAdd.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  await sleep(100);
+  check('two widgets on one list stay in sync', byId(clCopy.id).props.list === clList && clCopyEl.querySelectorAll('.cl-item').length === 4);
+  /** @type {HTMLElement} */ (clEl.querySelector('.cl-open')).click();
+  await sleep(350);
+  const clSheet = $('.sheet-expanded');
+  const eggsRow = [...clSheet.querySelectorAll('.cl-item')].find((li) => /** @type {HTMLInputElement} */ (li.querySelector('.cl-edit-text')).value === 'Eggs');
+  /** @type {HTMLElement} */ (eggsRow.querySelector('.cl-down')).click();
+  await sleep(50);
+  const jamRow = [...clSheet.querySelectorAll('.cl-item')].find((li) => /** @type {HTMLInputElement} */ (li.querySelector('.cl-edit-text')).value === 'Jam');
+  /** @type {HTMLElement} */ (jamRow.querySelector('.cl-del')).click();
+  await sleep(450);
+  check('expanded view reorders and deletes', clItems().filter((i) => i.list === clList).map((i) => i.text).join() === 'Milk,Bread,Eggs');
+  win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await sleep(400);
+  app.widgets.update(cl.id, { hideDone: true });
+  await sleep(100);
+  check('hide completed', clEl.querySelectorAll('.cl-item').length === 2 && clCopyEl.querySelectorAll('.cl-item').length === 3);
+  /** @type {HTMLElement} */ (clEl.querySelector('.widget-cfg')).click();
+  await sleep(350);
+  btnByText($('.sheet'), 'Delete list').click();
+  await sleep(350);
+  btnByText([...doc.querySelectorAll('.sheet')].at(-1), 'Delete').click();
+  await sleep(500);
+  const clNew = byId(cl.id).props.list;
+  check('deleting a list removes its items; the widgets start new lists',
+    !clLists().some((l) => l.id === clList) && !clItems().some((i) => i.list === clList)
+    && !!clNew && clNew !== clList && clLists().some((l) => l.id === clNew) && clEl.querySelectorAll('.cl-item').length === 0);
+  while ($('.sheet')) { win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(400); }
+
   check('no errors or security-policy violations', errors.length === 0, errors.join(' | '));
 
   // ── First launch seeds defaultLayout ──
