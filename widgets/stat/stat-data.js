@@ -2,7 +2,12 @@
  * Stat tile logic without the DOM (unit-tested in tests/stat.test.js).
  */
 
-/** @typedef {{ label?: string, get: () => number, subscribe?: (onChange: () => void) => (() => void) }} StatSource */
+/**
+ * get() returns NaN while there's no value yet (the tile says "Waiting for data").
+ * format / currency / better: applied to the tile when this source is picked.
+ * @typedef {{ label?: string, get: () => number, subscribe?: (onChange: () => void) => (() => void),
+ *   format?: 'plain' | 'compact' | 'currency' | 'percent', currency?: string, better?: 'up' | 'down' | 'none' }} StatSource
+ */
 
 /** @type {Map<string, StatSource>} */
 const sources = new Map();
