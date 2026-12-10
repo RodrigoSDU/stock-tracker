@@ -32,13 +32,22 @@
 .tm-play .tm-icon { display: flex; }
 .tm-play .icon { fill: currentColor; }
 
-/* Short tiles (1 row): two stacked buttons, a slightly smaller time */
+/* Short tiles (1 row): two stacked buttons sized from the tile's height
+   (100cqh = the widget body), so they fit any row height, and a smaller time. */
 @container widget (max-height: 100px) {
-  .tm { padding-right: 8px; gap: 6px; }
+  .tm { padding-top: 4px; padding-bottom: 4px; padding-right: 6px; gap: 6px; }
   .tm-controls { gap: 4px; }
-  .tm-btn { width: 30px; height: 30px; }
+  .tm-btn { width: clamp(22px, calc((100cqh - 12px) / 2), 30px); height: clamp(22px, calc((100cqh - 12px) / 2), 30px); }
+  .tm-btn .icon { width: 62%; height: 62%; }
   .tm-plus { display: none; }
   .tm-time { font-size: 1.55rem; }
+}
+@container widget (max-height: 100px) and (max-width: 160px) {
+  .tm-time { font-size: 1.2rem; }
+}
+@container widget (max-height: 64px) {
+  .tm-time { font-size: 1.3rem; }
+  .tm-bar { margin-top: 2px; }
 }
 /* Narrow (1 column): time + play only, stacked and centred */
 @container widget (max-width: 120px) {
