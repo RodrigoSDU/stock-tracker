@@ -85,7 +85,7 @@ core/               the engine (don't edit in clones)
   ui/               h() DOM builder, icons, sheet, confirm, toast, form, charts, menu, announce
 styles/             tokens.css (colours, radii…) + component styles
 widgets/            sample widgets: note, counter (one or several on a tile), clock (any time zone), heading (full width), checklist (shared collections), stat (number + trend, app data sources), progress (ring toward a daily/weekly goal), countdown (days until a date, yearly), timer (countdown timer / stopwatch / Pomodoro), link (http/https only), calendar (month view, marks, app events), and _template/ (copy it to start a new one)
-app/                your app's own code (empty in the baseline)
+app/                your app's own code (empty in the baseline, apart from test stubs)
 tests/              unit tests (browser + Node) and the end-to-end smoke test
 .github/workflows/  CI: runs the tests on every push
 ```
@@ -109,7 +109,7 @@ Then:
 2. **Change the same id in `index.html`** (`<meta name="app-id">`). The app refuses to start if the two differ. Set `apple-mobile-web-app-title` there too.
 3. Set `name` and `short_name` in `manifest.webmanifest`, and replace `icons/` and `icon.svg` if you want your own icon.
 4. Set `name` and `version` in `app.config.js`, and adjust `grid` if you like.
-5. Write your widgets in `app/` (see below) and list them in `widgets`. Remove the samples you don't want.
+5. Write your widgets in `app/` (see below) and list them in `widgets`. To drop a sample from the picker, keep it registered as `{ ...counter, hidden: true }`: the smoke test uses the samples. Put your own tests in `app/tests/` (`index.js` for unit tests, `smoke.js` for end-to-end checks); both runners pick them up.
 6. Turn on GitHub Pages: repo **Settings → Pages → Deploy from branch → main / root**.
 
 To pull in later baseline improvements:

@@ -18,6 +18,7 @@ import './counter.test.js';
 import './clock.test.js';
 import './link.test.js';
 import './calendar.test.js';
+import '../app/tests/index.js';   // the app's own unit tests
 
 const out = typeof document !== 'undefined' ? document.getElementById('out') : null;
 const ok = await run((line) => {

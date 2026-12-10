@@ -25,7 +25,10 @@
  *  Other rules for clones (so you can keep merging baseline updates):
  *    • Don't edit files in core/ or styles/. Add your own code in app/.
  *    • Register your own widgets in `widgets` below.
- *    • Remove the sample widgets from `widgets` if you don't want them.
+ *    • Don't want a sample widget in the picker? Keep it registered but hidden,
+ *      `{ ...counter, hidden: true }`, so the smoke test (which uses the
+ *      samples) still runs. Old layouts that used it keep working too.
+ *    • Your own tests go in app/tests/ (unit tests: index.js; smoke: smoke.js).
  */
 
 import note from './widgets/note/note.js';
