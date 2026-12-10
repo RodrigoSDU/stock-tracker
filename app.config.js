@@ -1,0 +1,78 @@
+/*
+ * ─────────────────────────────────────────────────────────────────────────────
+ *  APP CONFIG: the one file a cloned app is expected to edit.
+ * ─────────────────────────────────────────────────────────────────────────────
+ *
+ *  ⚠️  CLONING THIS APP? CHANGE `id` BEFORE ANYTHING ELSE.
+ *
+ *  Every GitHub Pages site under <user>.github.io shares ONE localStorage,
+ *  because the browser treats them as the same origin:
+ *
+ *      https://<user>.github.io/finance/   ┐
+ *      https://<user>.github.io/todo/      ├─ same origin → same localStorage
+ *      https://<user>.github.io/baseline/  ┘
+ *
+ *  All storage keys are prefixed with `id` (e.g. "finance:layout"), so this
+ *  is the only thing keeping apps from reading and overwriting each other's
+ *  data. Two apps with the same `id` WILL clobber each other.
+ *  Use lowercase letters, digits, "-" or "_" only.
+ *
+ *  Other rules for clones (so you can keep merging baseline updates):
+ *    • Don't edit files in core/ or styles/. Add your own code in app/.
+ *    • Register your own widgets in `widgets` below.
+ *    • Remove the sample widgets from `widgets` if you don't want them.
+ */
+
+import note from './widgets/note/note.js';
+import counter from './widgets/counter/counter.js';
+import clock from './widgets/clock/clock.js';
+
+export default {
+  /** Storage prefix. MUST be unique per app on the same origin (see above). */
+  id: 'baseline',
+
+  /** Shown in the header and the browser tab. */
+  name: 'Baseline',
+
+  /** Shown in Settings → About. Bump it when you ship. */
+  version: '0.1.0',
+
+  grid: {
+    /** Default column count; the user can change it in Settings. */
+    columns: 4,
+    minColumns: 2,
+    maxColumns: 10,
+    /** Space between cells, in px. Also used as the canvas edge padding. */
+    gap: 10,
+    /** Row height in px; null makes cells square. */
+    rowHeight: null,
+    /** On wide screens the canvas stops growing here and is centred, in px. */
+    maxWidth: 760,
+  },
+
+  /** Widget types available in the "Add widget" picker. */
+  widgets: [note, counter, clock],
+
+  /**
+   * Extra header buttons, placed before the built-in ones.
+   * { id, icon, title, onClick(api) }: `icon` is a name from core/ui/icons.js.
+   */
+  headerButtons: [],
+
+  /**
+   * App-level settings shown in Settings → App.
+   * type: 'toggle' | 'text' | 'number' | 'secret'
+   * Values marked `secret: true` (or type 'secret') are NEVER included in exports.
+   * Read them with api.getAppSetting(key).
+   */
+  settings: [
+    // { key: 'apiKey', label: 'API key', type: 'secret', default: '', hint: 'Stored on this device only.' },
+  ],
+
+  /**
+   * Called once after the app has started. Use it to wire app-specific code
+   * (e.g. import and call something from app/).
+   * @param {import('./core/api.js').Api} api
+   */
+  setup(api) {},
+};

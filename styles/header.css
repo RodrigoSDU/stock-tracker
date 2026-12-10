@@ -1,0 +1,37 @@
+.app-header {
+  position: sticky; top: 0; z-index: 50;
+  padding-top: var(--safe-top);
+  background: var(--header-bg);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid transparent;
+  transition: border-color var(--dur);
+}
+body.edit-mode .app-header { border-bottom-color: var(--border); }
+
+.header-inner {
+  max-width: var(--canvas-max, 760px); margin: 0 auto;
+  height: var(--header-h);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 0 6px 0 14px;
+}
+
+.brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.brand-icon { color: var(--accent); display: flex; }
+.brand-name { font-size: 1.05rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brand-mode {
+  display: none;
+  font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--accent); background: var(--accent-dim); padding: 3px 8px; border-radius: var(--r-pill);
+}
+body.edit-mode .brand-mode { display: inline-block; }
+
+.header-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+
+/* Edit button becomes a "Done" pill in edit mode */
+.edit-btn-done { display: none; font-weight: 600; font-size: 0.9rem; }
+.edit-btn[aria-pressed="true"] {
+  background: var(--accent); color: var(--accent-text); padding: 0 14px; margin-left: 4px;
+}
+.edit-btn[aria-pressed="true"] .icon { display: none; }
+.edit-btn[aria-pressed="true"] .edit-btn-done { display: inline; }

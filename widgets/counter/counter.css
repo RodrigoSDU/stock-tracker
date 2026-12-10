@@ -1,0 +1,36 @@
+.counter { height: 100%; position: relative; }
+
+.counter-hit {
+  width: 100%; height: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  background: transparent; border: none; border-radius: inherit;
+  transition: background 120ms;
+}
+.counter-hit:active { background: var(--accent-dim); }
+
+.counter-value { font-size: 1.7rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.counter-label {
+  font-size: 0.72rem; color: var(--muted); max-width: 90%;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.counter-dec {
+  position: absolute; right: 4px; bottom: 4px;
+  width: 26px; height: 26px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--surface-hi); border: 1px solid var(--border); color: var(--muted);
+}
+
+/* Small cells: lift the number and label clear of the − button */
+@container widget (max-width: 130px) {
+  .counter-hit { padding-bottom: 22px; }
+}
+@container widget (max-width: 64px) {
+  .counter-hit { padding-bottom: 0; }
+  .counter-value { font-size: 1.1rem; }
+  .counter-label { display: none; }
+  .counter-dec { width: 20px; height: 20px; right: 2px; bottom: 2px; }
+}
+@container widget (min-width: 140px) {
+  .counter-value { font-size: 2.6rem; }
+}

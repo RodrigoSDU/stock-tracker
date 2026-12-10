@@ -1,0 +1,94 @@
+/*
+ * Widget frame. A widget type only styles what's inside .widget-body.
+ * .widget-body is a size container: widgets can use @container queries
+ * to adapt to their size, e.g.  @container (min-width: 200px) { … }
+ */
+
+.widget {
+  position: absolute; top: 0; left: 0;
+  z-index: 2;
+  border-radius: var(--r);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.04);
+  -webkit-touch-callout: none;
+  will-change: transform;
+}
+.canvas.animate .widget {
+  transition: transform var(--dur) var(--ease), width var(--dur) var(--ease), height var(--dur) var(--ease), box-shadow var(--dur);
+}
+
+.widget-body {
+  position: absolute; inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  container-type: size;
+  container-name: widget;
+}
+
+/* Covers the content in edit mode so it can be dragged instead of used */
+.widget-shield { display: none; position: absolute; inset: 0; border-radius: inherit; z-index: 3; cursor: grab; }
+body.edit-mode .widget-shield { display: block; }
+
+/* Edit-mode chrome */
+.widget-btn, .widget-resize { display: none; }
+body.edit-mode .widget-btn, body.edit-mode .widget-resize { display: flex; }
+
+.widget-btn {
+  position: absolute; top: -9px; z-index: 4;
+  width: 26px; height: 26px; border-radius: 50%;
+  align-items: center; justify-content: center;
+  border: 2px solid var(--bg);
+  box-shadow: var(--shadow);
+}
+.widget-btn::after { content: ""; position: absolute; inset: -9px; } /* bigger touch target */
+.widget-del { left: -9px; background: var(--red); color: #fff; }
+.widget-cfg { right: -9px; background: var(--surface-hi); color: var(--text); border-color: var(--bg); }
+
+.widget-resize {
+  position: absolute; right: 0; bottom: 0; z-index: 4;
+  width: 34px; height: 34px;
+  cursor: nwse-resize; touch-action: none;
+}
+.widget-resize::after {
+  content: ""; position: absolute; right: 7px; bottom: 7px;
+  width: 12px; height: 12px;
+  border-right: 3px solid var(--accent); border-bottom: 3px solid var(--accent);
+  border-bottom-right-radius: 5px;
+}
+
+body.edit-mode .widget { border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
+body.edit-mode:not(.is-dragging) .widget { animation: widget-wiggle 0.5s ease-in-out infinite alternate; }
+body.edit-mode .widget:nth-child(2n) { animation-delay: -0.25s; }
+@keyframes widget-wiggle { from { rotate: -0.35deg; } to { rotate: 0.35deg; } }
+
+.widget.dragging {
+  z-index: 20;
+  transition: none !important;
+  box-shadow: var(--shadow-lift);
+  scale: 1.03;
+  opacity: 0.94;
+  cursor: grabbing;
+}
+.widget.dragging .widget-shield { cursor: grabbing; }
+.widget.resizing { scale: 1; }
+
+.widget.flash { animation: widget-flash 0.9s var(--ease); }
+@keyframes widget-flash {
+  0% { box-shadow: 0 0 0 0 var(--accent); }
+  40% { box-shadow: 0 0 0 4px var(--accent-dim); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+.widget:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* Fallback content (unknown type / failed mount) */
+.widget-message {
+  height: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 10px; text-align: center; font-size: 0.82rem; color: var(--muted);
+}
+.widget-message .icon { color: var(--orange); }
+
+@media (prefers-reduced-motion: reduce) {
+  body.edit-mode .widget { animation: none !important; }
+}

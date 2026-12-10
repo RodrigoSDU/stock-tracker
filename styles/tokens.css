@@ -1,0 +1,66 @@
+/*
+ * Design tokens. Clones can override these in their own stylesheet
+ * (e.g. app/app.css loaded via api.ui.loadCSS) instead of editing this file.
+ */
+
+:root,
+:root[data-theme="dark"] {
+  --bg: #0f0f13;
+  --surface: #1a1a24;
+  --surface-hi: #22222e;
+  --border: #2e2e40;
+  --text: #e8e8f0;
+  --muted: #8b8ba3;
+  --accent: #7c6af7;
+  --accent-text: #ffffff;
+  --accent-dim: rgba(124, 106, 247, 0.16);
+  --green: #4ade80;
+  --red: #f87171;
+  --red-dim: rgba(248, 113, 113, 0.14);
+  --orange: #fb923c;
+
+  --grid-cell: rgba(255, 255, 255, 0.045);
+  --backdrop: rgba(0, 0, 0, 0.55);
+  --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --shadow-lift: 0 18px 40px rgba(0, 0, 0, 0.55);
+  --header-bg: rgba(15, 15, 19, 0.82);
+
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --bg: #f4f4f8;
+  --surface: #ffffff;
+  --surface-hi: #f0f0f6;
+  --border: #e0e0ea;
+  --text: #17171f;
+  --muted: #62627a;
+  --accent: #6553ea;
+  --accent-text: #ffffff;
+  --accent-dim: rgba(101, 83, 234, 0.12);
+  --green: #16a34a;
+  --red: #dc2626;
+  --red-dim: rgba(220, 38, 38, 0.1);
+  --orange: #ea580c;
+
+  --grid-cell: rgba(20, 20, 60, 0.05);
+  --backdrop: rgba(20, 20, 30, 0.35);
+  --shadow: 0 8px 24px rgba(20, 20, 40, 0.1);
+  --shadow-lift: 0 16px 36px rgba(20, 20, 40, 0.18);
+  --header-bg: rgba(244, 244, 248, 0.85);
+
+  color-scheme: light;
+}
+
+:root {
+  --r: 14px;
+  --r-sm: 10px;
+  --r-pill: 999px;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur: 220ms;
+  --header-h: 56px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}

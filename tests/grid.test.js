@@ -1,0 +1,94 @@
+import { test, eq, assert } from './harness.js';
+import { overlaps, resolve, clampItem, findSpot, reflow, bottom, isValid } from '../core/grid.js';
+
+const W = (id, x, y, w, h) => ({ id, x, y, w, h });
+const pos = (items) => Object.fromEntries(items.map((i) => [i.id, [i.x, i.y, i.w, i.h]]));
+
+test('overlaps: touching edges do not overlap', () => {
+  assert(!overlaps(W('a', 0, 0, 2, 2), W('b', 2, 0, 2, 2)));
+  assert(!overlaps(W('a', 0, 0, 2, 2), W('b', 0, 2, 2, 2)));
+  assert(overlaps(W('a', 0, 0, 2, 2), W('b', 1, 1, 2, 2)));
+});
+
+test('resolve: non-overlapping layout is unchanged', () => {
+  const items = [W('a', 0, 0, 2, 2), W('b', 2, 0, 2, 1), W('c', 0, 5, 1, 1)];
+  eq(pos(resolve(items)), pos(items));
+});
+
+test('resolve: dropping onto a lower widget pushes it down', () => {
+  // a dragged to (0,1), b sits at (0,2): b is lower, so b moves below a
+  const items = [W('a', 0, 1, 2, 2), W('b', 0, 2, 2, 2)];
+  eq(pos(resolve(items, 'a')), { a: [0, 1, 2, 2], b: [0, 3, 2, 2] });
+});
+
+test('resolve: dropping below the top of another widget lands under it', () => {
+  // b sits at row 0; a is dropped at row 1 overlapping it → a is the lower one, a moves down
+  const items = [W('a', 0, 1, 2, 2), W('b', 0, 0, 2, 2)];
+  eq(pos(resolve(items, 'a')), { a: [0, 2, 2, 2], b: [0, 0, 2, 2] });
+});
+
+test('resolve: same row → the dragged widget wins, the other moves down', () => {
+  const items = [W('a', 0, 0, 2, 2), W('b', 0, 0, 2, 2)];
+  eq(pos(resolve(items, 'b')), { a: [0, 2, 2, 2], b: [0, 0, 2, 2] });
+});
+
+test('resolve: pushes cascade down a column', () => {
+  const items = [W('m', 0, 0, 4, 1), W('a', 0, 0, 1, 1), W('b', 0, 1, 1, 1), W('c', 0, 2, 1, 1)];
+  const r = resolve(items, 'm');
+  eq(pos(r), { m: [0, 0, 4, 1], a: [0, 1, 1, 1], b: [0, 2, 1, 1], c: [0, 3, 1, 1] });
+  assert(isValid(r));
+});
+
+test('resolve: never moves widgets up (gaps are kept)', () => {
+  const items = [W('a', 0, 0, 1, 1), W('b', 0, 6, 1, 1)];
+  eq(pos(resolve(items)), pos(items));
+});
+
+test('resolve: output keeps input order', () => {
+  const items = [W('z', 0, 5, 1, 1), W('a', 0, 0, 1, 1)];
+  eq(resolve(items).map((i) => i.id), ['z', 'a']);
+});
+
+test('resolve: random layouts always end up overlap-free', () => {
+  let seed = 7;
+  const rnd = (n) => { seed = (seed * 16807) % 2147483647; return seed % n; };
+  for (let round = 0; round < 200; round++) {
+    const cols = 2 + rnd(9);
+    const items = Array.from({ length: 1 + rnd(15) }, (_, i) => {
+      const w = 1 + rnd(cols);
+      return W(`w${i}`, rnd(cols - w + 1), rnd(8), w, 1 + rnd(3));
+    });
+    const r = resolve(items, items[0].id);
+    assert(isValid(r), `overlap in round ${round}`);
+    r.forEach((it, i) => assert(it.y >= items[i].y, 'moved up'));
+  }
+});
+
+test('clampItem: keeps inside columns and limits', () => {
+  eq(clampItem(W('a', 3, -2, 5, 1), 4), W('a', 0, 0, 4, 1));
+  eq(clampItem(W('a', 3, 0, 2, 1), 4), W('a', 2, 0, 2, 1));
+  eq(clampItem(W('a', 0, 0, 1, 1), 4, { minW: 2, minH: 2 }), W('a', 0, 0, 2, 2));
+  eq(clampItem(W('a', 0, 0, 6, 9), 4, { maxW: 3, maxH: 4 }), W('a', 0, 0, 3, 4));
+  // minW larger than the grid → fits the grid
+  eq(clampItem(W('a', 0, 0, 3, 1), 2, { minW: 3 }), W('a', 0, 0, 2, 1));
+});
+
+test('findSpot: first free cell, row by row', () => {
+  const items = [W('a', 0, 0, 2, 1), W('b', 2, 0, 2, 1)];
+  eq(findSpot(items, 1, 1, 4), { x: 0, y: 1 });
+  eq(findSpot([W('a', 0, 0, 1, 1)], 1, 1, 4), { x: 1, y: 0 });
+  eq(findSpot(items, 1, 1, 4, 5), { x: 0, y: 5 });
+  eq(findSpot([], 6, 1, 4), { x: 0, y: 0 });
+});
+
+test('reflow: shrinking columns keeps everything on the grid without overlaps', () => {
+  const items = [W('a', 0, 0, 4, 2), W('b', 6, 0, 4, 2), W('c', 8, 3, 2, 1)];
+  const r = reflow(items, 4);
+  assert(isValid(r));
+  for (const it of r) assert(it.x >= 0 && it.x + it.w <= 4, `${it.id} off grid`);
+});
+
+test('bottom', () => {
+  eq(bottom([]), 0);
+  eq(bottom([W('a', 0, 2, 1, 3), W('b', 0, 0, 1, 1)]), 5);
+});

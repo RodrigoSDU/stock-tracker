@@ -1,0 +1,37 @@
+.canvas-wrap { padding-bottom: var(--safe-bottom); }
+
+.canvas {
+  position: relative;
+  width: 100%;
+  max-width: var(--canvas-max, 760px);
+  margin: 0 auto;
+  min-height: 60vh;
+  background-repeat: repeat;
+  background-size: var(--grid-size);
+  background-position: var(--grid-pos);
+  transition: height var(--dur) var(--ease);
+}
+.canvas.grid-visible { background-image: var(--grid-bg); }
+
+/* Empty state */
+.canvas-empty {
+  position: absolute; left: 0; right: 0; top: 18vh;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  color: var(--muted); text-align: center; padding: 0 24px; pointer-events: none;
+}
+.canvas-empty .icon { color: var(--accent); opacity: 0.8; margin-bottom: 6px; }
+.canvas-empty-title { color: var(--text); font-weight: 600; }
+.canvas-empty-hint { font-size: 0.88rem; }
+
+/* Where the dragged widget will land */
+.drop-preview {
+  position: absolute; top: 0; left: 0;
+  border-radius: var(--r);
+  background: var(--accent-dim);
+  border: 2px dashed var(--accent);
+  pointer-events: none;
+  z-index: 1;
+}
+.canvas.animate .drop-preview { transition: transform 120ms var(--ease), width 120ms var(--ease), height 120ms var(--ease); }
+
+body.edit-mode, body.is-dragging { -webkit-user-select: none; user-select: none; }

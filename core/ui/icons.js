@@ -1,0 +1,47 @@
+/*
+ * Inline SVG icons (24×24, stroke = currentColor).
+ * Add your own with registerIcon('name', [['path', { d: '...' }], ...]).
+ */
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+const ICONS = {
+  plus:     [['path', { d: 'M12 5v14M5 12h14' }]],
+  minus:    [['path', { d: 'M5 12h14' }]],
+  close:    [['path', { d: 'M6 6l12 12M18 6L6 18' }]],
+  check:    [['path', { d: 'M5 12.5l4.5 4.5L19 7.5' }]],
+  grid:     [['rect', { x: 3.5, y: 3.5, width: 17, height: 17, rx: 2.5 }], ['path', { d: 'M9.17 3.5v17M14.83 3.5v17M3.5 9.17h17M3.5 14.83h17' }]],
+  edit:     [['path', { d: 'M4 20h4L19 9l-4-4L4 16v4z' }], ['path', { d: 'M13.5 6.5l4 4' }]],
+  settings: [['path', { d: 'M4 7h9M17 7h3M4 17h3M11 17h9' }], ['circle', { cx: 15, cy: 7, r: 2 }], ['circle', { cx: 9, cy: 17, r: 2 }]],
+  trash:    [['path', { d: 'M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3' }]],
+  widget:   [['rect', { x: 3.5, y: 3.5, width: 7, height: 7, rx: 2 }], ['rect', { x: 13.5, y: 3.5, width: 7, height: 4, rx: 1.5 }], ['rect', { x: 13.5, y: 10.5, width: 7, height: 10, rx: 2 }], ['rect', { x: 3.5, y: 13.5, width: 7, height: 7, rx: 2 }]],
+  note:     [['path', { d: 'M6 3h9l4 4v14H6z' }], ['path', { d: 'M14 3v5h5M9 13h7M9 17h5' }]],
+  hash:     [['path', { d: 'M9.5 4l-2 16M16.5 4l-2 16M4.5 9h16M3.5 15h16' }]],
+  clock:    [['circle', { cx: 12, cy: 12, r: 9 }], ['path', { d: 'M12 7v5l3 2' }]],
+  download: [['path', { d: 'M12 4v11M7 10l5 5 5-5M5 20h14' }]],
+  upload:   [['path', { d: 'M12 15V4M7 9l5-5 5 5M5 20h14' }]],
+  alert:    [['path', { d: 'M12 3.5l9.5 17h-19z' }], ['path', { d: 'M12 10v4.5M12 17.5v.01' }]],
+  reset:    [['path', { d: 'M4 4v6h6' }], ['path', { d: 'M4.5 15a8 8 0 1 0 1.9-8.3L4 10' }]],
+};
+
+export function registerIcon(name, shapes) {
+  ICONS[name] = shapes;
+}
+
+export function icon(name, { size = 20, strokeWidth = 2, label } = {}) {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  const attrs = {
+    width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+    'stroke-width': strokeWidth, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', class: 'icon',
+  };
+  for (const [k, v] of Object.entries(attrs)) svg.setAttribute(k, v);
+  if (label) { svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', label); }
+  else svg.setAttribute('aria-hidden', 'true');
+
+  for (const [tag, a] of ICONS[name] || ICONS.widget) {
+    const shape = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(a)) shape.setAttribute(k, v);
+    svg.append(shape);
+  }
+  return svg;
+}
