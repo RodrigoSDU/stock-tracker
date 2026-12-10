@@ -12,7 +12,7 @@
 
 import { h, loadCSS } from '../../core/ui/dom.js';
 import { icon } from '../../core/ui/icons.js';
-import { field, toggle, button } from '../../core/ui/form.js';
+import { field, toggle, button, segmented } from '../../core/ui/form.js';
 import { confirmDialog } from '../../core/ui/confirm.js';
 import { collection } from '../../core/data.js';
 
@@ -69,6 +69,24 @@ function ensureList(ctx) {
   return created;
 }
 
+/** A small progress ring (SVG; h() only makes HTML elements). */
+function progressRing() {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 20 20');
+  svg.setAttribute('class', 'cl-ring');
+  svg.setAttribute('aria-hidden', 'true');
+  const circle = (cls) => {
+    const c = document.createElementNS(NS, 'circle');
+    for (const [k, v] of Object.entries({ cx: 10, cy: 10, r: 8, pathLength: 100, class: cls })) c.setAttribute(k, String(v));
+    svg.append(c);
+    return c;
+  };
+  circle('cl-ring-track');
+  const fill = circle('cl-ring-fill');
+  return { el: svg, set: (pct) => fill.setAttribute('stroke-dasharray', `${pct} 100`) };
+}
+
 const countText = (list) => `${list.filter((i) => i.done).length}/${list.length}`;
 
 /* ── Shared pieces of the tile and the expanded view ─────────────────────── */
@@ -104,7 +122,7 @@ export default {
   icon: 'check',
   size: { w: 2, h: 2, minW: 1, minH: 1, maxH: 10 },
   resizable: true,
-  defaults: () => ({ list: null, hideDone: false, doneLast: true }),
+  defaults: () => ({ list: null, hideDone: false, doneLast: true, progress: 'ring' }),   // progress: ring | bar | none
 
   mount(el, ctx) {
     let listId = ensureList(ctx).id;
@@ -112,14 +130,16 @@ export default {
     const title = h('div', { class: 'cl-title' });
     const count = h('div', { class: 'cl-count' });
     const bar = h('div', { class: 'cl-bar' }, h('div', { class: 'cl-bar-fill' }));
+    const ring = progressRing();
+    const root = h('div', { class: 'cl' });
     const open = h('button', {
       class: 'cl-open', type: 'button', 'aria-label': 'Open list', title: 'Open list',
       onClick: () => ctx.expand(),
     }, icon('expand', { size: 15 }));
     const ul = h('ul', { class: 'cl-list' });
     const empty = h('p', { class: 'cl-empty' });
-    el.append(h('div', { class: 'cl' },
-      h('div', { class: 'cl-head' }, title, count, open), bar, ul, empty, addField(() => listId)));
+    root.append(h('div', { class: 'cl-head' }, title, h('div', { class: 'cl-progress' }, ring.el, count), open), bar, ul, empty, addField(() => listId));
+    el.append(root);
 
     let replacing = false;
     const render = () => {
@@ -136,8 +156,16 @@ export default {
       const all = itemsOf(listId);
       const shown = ordered(ctx.props.hideDone ? all.filter((i) => !i.done) : all, ctx.props.doneLast);
       title.textContent = list.title;
+      const done = all.filter((i) => i.done).length;
+      const pct = all.length ? (100 * done) / all.length : 0;
       count.textContent = all.length ? countText(all) : '';
-      /** @type {HTMLElement} */ (bar.firstChild).style.width = `${all.length ? (100 * all.filter((i) => i.done).length) / all.length : 0}%`;
+      count.setAttribute('aria-label', all.length ? `${done} of ${all.length} done` : '');
+      /** @type {HTMLElement} */ (bar.firstChild).style.width = `${pct}%`;
+      ring.set(pct);
+      const progress = ctx.props.progress || 'ring'; // older widgets have no prop: ring
+      root.classList.toggle('cl--ring', progress === 'ring' && all.length > 0);
+      root.classList.toggle('cl--bar', progress === 'bar' && all.length > 0);
+      root.classList.toggle('cl--complete', all.length > 0 && done === all.length);
       ul.replaceChildren(...shown.map((it) => checkRow(it)));
       empty.textContent = !all.length ? 'Nothing here yet.' : !shown.length ? 'All done.' : '';
       empty.hidden = !!shown.length;
@@ -234,6 +262,11 @@ export default {
         h('div', { class: 'form-hint' }, 'Widgets showing the same list stay in sync. Lists are kept when a widget is deleted.')),
       toggle({ label: 'Hide completed', checked: ctx.props.hideDone, onChange: (v) => ctx.update({ hideDone: v }) }),
       toggle({ label: 'Completed at the bottom', checked: ctx.props.doneLast, onChange: (v) => ctx.update({ doneLast: v }) }),
+      segmented({
+        label: 'Progress', value: ctx.props.progress || 'ring',
+        options: [{ value: 'ring', label: 'Ring' }, { value: 'bar', label: 'Bar' }, { value: 'none', label: 'None' }],
+        onChange: (v) => ctx.update({ progress: v }),
+      }),
       h('div', { class: 'button-row', style: { marginTop: '10px' } },
         button({ label: 'Clear done', iconName: 'check', onClick: () => clearDone(ctx.props.list) }),
         button({

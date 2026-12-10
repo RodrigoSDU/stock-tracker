@@ -2,10 +2,11 @@
 
 .cl { height: 100%; display: flex; flex-direction: column; padding: 10px 12px 8px; gap: 6px; }
 
-.cl-head { display: flex; align-items: center; gap: 8px; min-height: 22px; }
+.cl-head { display: flex; align-items: center; gap: 6px; min-height: 22px; }
+.cl-progress { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
 .cl-title {
   flex: 1; min-width: 0;
-  font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent);
+  font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .cl-count { font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -16,9 +17,22 @@
 }
 .cl-open:hover { background: var(--surface-hi); color: var(--text); }
 
-/* Progress bar: only shown when the tile is too short for the list */
-.cl-bar { display: none; height: 6px; border-radius: 3px; background: var(--surface-hi); overflow: hidden; }
-.cl-bar-fill { height: 100%; border-radius: 3px; background: var(--accent); transition: width var(--dur) var(--ease); }
+/* Progress next to the count: a ring (default) or a bar under the header (Settings → Progress) */
+.cl-ring { display: none; width: 15px; height: 15px; flex-shrink: 0; rotate: -90deg; }
+.cl--ring .cl-ring { display: block; }
+.cl-ring circle { fill: none; stroke-width: 3; }
+.cl-ring-track { stroke: var(--surface-hi); }
+.cl-ring-fill { stroke: var(--accent); stroke-linecap: round; transition: stroke-dasharray var(--dur) var(--ease); }
+.cl-ring-fill[stroke-dasharray^="0 "] { stroke-linecap: butt; } /* no dot at 0% */
+
+.cl-bar { display: none; height: 4px; flex-shrink: 0; border-radius: 2px; background: var(--surface-hi); overflow: hidden; }
+.cl--bar .cl-bar { display: block; }
+.cl-bar-fill { height: 100%; border-radius: 2px; background: var(--accent); transition: width var(--dur) var(--ease); }
+
+/* Everything ticked */
+.cl--complete .cl-ring-fill { stroke: var(--green); }
+.cl--complete .cl-bar-fill { background: var(--green); }
+.cl--complete .cl-count { color: var(--green); font-weight: 600; }
 
 .cl-list {
   list-style: none; margin: 0 -4px; padding: 0;
@@ -46,12 +60,13 @@
 @container widget (max-height: 120px) {
   .cl { justify-content: center; gap: 8px; }
   .cl-list, .cl-empty, .cl-add-input { display: none; }
-  .cl-bar { display: block; }
+  .cl--bar .cl-bar { height: 6px; }
 }
 /* Narrow tile (1 column): no add field, smaller text */
 @container widget (max-width: 120px) {
   .cl { padding: 8px; }
   .cl-add-input, .cl-open { display: none; }
+  .cl--ring .cl-ring { display: none; }   /* room for the title: the count stays */
   .cl-label { font-size: 0.8rem; gap: 6px; padding: 4px; }
   .cl-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cl-list { scrollbar-width: none; }

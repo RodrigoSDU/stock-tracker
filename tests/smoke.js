@@ -416,6 +416,15 @@ async function main() {
   await sleep(100);
   check('ticking an item counts it and moves it to the bottom',
     clEl.querySelector('.cl-count').textContent === '1/3' && clEl.querySelector('.cl-item:last-child .cl-text').textContent === 'Milk');
+  const clRoot = clEl.querySelector('.cl');
+  check('progress ring shows the share done', clRoot.classList.contains('cl--ring') && !clRoot.classList.contains('cl--bar')
+    && /^33\.3/.test(clEl.querySelector('.cl-ring-fill').getAttribute('stroke-dasharray')) && win.getComputedStyle(clEl.querySelector('.cl-ring')).display !== 'none');
+  app.widgets.update(cl.id, { progress: 'bar' });
+  await sleep(100);
+  check('progress can be a bar instead', clRoot.classList.contains('cl--bar') && !clRoot.classList.contains('cl--ring')
+    && /** @type {HTMLElement} */ (clEl.querySelector('.cl-bar-fill')).style.width.startsWith('33.3'));
+  app.widgets.update(cl.id, { progress: 'ring' });
+  await sleep(100);
   const clCopy = app.widgets.duplicate(cl.id);
   await sleep(450);
   const clCopyEl = $(`[data-id="${clCopy.id}"]`);
