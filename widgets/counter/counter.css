@@ -1,7 +1,14 @@
-.counter { height: 100%; position: relative; }
+/* Counter styles. Each counter is its own size container ("cell"), so one
+   counter filling the tile and twelve sharing it use the same rules. */
+
+.counter { height: 100%; border-radius: inherit; display: grid; grid-auto-rows: minmax(0, 1fr); }
+.counter.is-multi { padding: 4px; gap: 4px; }
+
+.counter-cell { position: relative; min-width: 0; min-height: 0; container: cell / size; border-radius: inherit; }
+.counter.is-multi .counter-cell { border-radius: var(--r-sm); background: color-mix(in oklch, var(--surface-hi) 55%, transparent); }
 
 .counter-hit {
-  width: 100%; height: 100%;
+  width: 100%; height: 100%; padding: 0 4px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   background: transparent; border: none; border-radius: inherit;
   transition: background 120ms;
@@ -22,15 +29,39 @@
 }
 
 /* Small cells: lift the number and label clear of the − button */
-@container widget (max-width: 130px) {
+@container cell (max-width: 130px) {
   .counter-hit { padding-bottom: 22px; }
 }
-@container widget (max-width: 64px) {
+@container cell (max-width: 64px) {
   .counter-hit { padding-bottom: 0; }
   .counter-value { font-size: 1.1rem; }
   .counter-label { display: none; }
   .counter-dec { width: 20px; height: 20px; right: 2px; bottom: 2px; }
 }
-@container widget (min-width: 140px) {
+@container cell (min-width: 140px) and (min-height: 90px) {
   .counter-value { font-size: 2.6rem; }
 }
+
+/* Short cells (several counters on a tile): one line, − label … value */
+@container cell (max-height: 62px) {
+  .counter-hit { flex-direction: row-reverse; justify-content: space-between; gap: 6px; padding: 0 8px 0 32px; }
+  .counter-value { font-size: clamp(0.95rem, 55cqh, 1.4rem); }
+  .counter-label { max-width: none; min-width: 0; flex: 1; text-align: left; font-size: 0.74rem; color: var(--text); }
+  .counter-dec { left: 5px; right: auto; top: 50%; bottom: auto; translate: 0 -50%; width: 22px; height: 22px; }
+}
+@container cell (max-height: 62px) and (max-width: 110px) {
+  .counter-hit { padding-left: 26px; padding-right: 6px; gap: 4px; }
+  .counter-label { font-size: 0.66rem; }
+  .counter-dec { left: 3px; width: 20px; height: 20px; }
+}
+
+/* Settings: one row per counter */
+.counter-list { display: flex; flex-direction: column; gap: 8px; }
+.counter-row { display: flex; align-items: center; gap: 8px; }
+.counter-row .input { flex: 1; min-width: 0; }
+.counter-remove {
+  width: 40px; height: 40px; flex-shrink: 0; border-radius: var(--r-sm);
+  display: flex; align-items: center; justify-content: center;
+  background: transparent; border: none; color: var(--muted);
+}
+.counter-remove:hover { background: var(--surface-hi); color: var(--red); }

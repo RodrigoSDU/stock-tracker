@@ -19,6 +19,9 @@
 .tm-bar { height: 4px; border-radius: 2px; background: var(--surface-hi); overflow: hidden; margin-top: 4px; }
 .tm-bar-fill { height: 100%; border-radius: 2px; background: var(--accent); }
 .tm.is-done .tm-bar-fill { background: var(--green); }
+/* Pomodoro breaks: green, so focus and break read apart at a glance */
+.tm.is-break .tm-label { color: var(--green); }
+.tm.is-break .tm-bar-fill { background: var(--green); }
 
 .tm-controls { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
 .tm-btn {

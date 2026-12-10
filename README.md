@@ -72,7 +72,7 @@ core/               the engine (don't edit in clones)
   header.js picker.js settings.js theme.js backup.js api.js
   ui/               h() DOM builder, icons, sheet, confirm, toast, form, charts, menu, announce
 styles/             tokens.css (colours, radii…) + component styles
-widgets/            sample widgets: note, counter, clock, heading (full width), checklist (shared collections), stat (number + trend, app data sources), progress (ring toward a daily/weekly goal), countdown (days until a date, yearly), timer (countdown timer / stopwatch), link (http/https only), calendar (month view, marks, app events), and _template/ (copy it to start a new one)
+widgets/            sample widgets: note, counter (one or several on a tile), clock (any time zone), heading (full width), checklist (shared collections), stat (number + trend, app data sources), progress (ring toward a daily/weekly goal), countdown (days until a date, yearly), timer (countdown timer / stopwatch / Pomodoro), link (http/https only), calendar (month view, marks, app events), and _template/ (copy it to start a new one)
 app/                your app's own code (empty in the baseline)
 tests/              unit tests (browser + Node) and the end-to-end smoke test
 .github/workflows/  CI: runs the tests on every push

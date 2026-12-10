@@ -14,6 +14,8 @@ import './stat.test.js';
 import './progress.test.js';
 import './countdown.test.js';
 import './timer.test.js';
+import './counter.test.js';
+import './clock.test.js';
 import './link.test.js';
 import './calendar.test.js';
 

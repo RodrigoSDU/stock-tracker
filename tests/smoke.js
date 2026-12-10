@@ -569,6 +569,24 @@ async function main() {
   app.widgets.update(tm.id, { mode: 'stopwatch', elapsed: 0, startedAt: Date.now() - 65_000 });
   await sleep(50);
   check('stopwatch counts up', tmEl.querySelector('.tm-time').textContent === '1:05' && tmEl.querySelector('.tm-bar').hasAttribute('hidden'));
+  app.widgets.update(tm.id, { mode: 'pomodoro', phase: 'focus', round: 1, focusMin: 1 / 60, autoNext: false, elapsed: 0, startedAt: 0 });
+  await sleep(50);
+  const pomoLabel = tmEl.querySelector('.tm-label').textContent;
+  tmPlay.click();
+  await sleep(1400);
+  const tmQ = byId(tm.id).props;
+  check('pomodoro: focus ends, the break waits for play', pomoLabel === 'Tea · Focus 1/4' && tmQ.phase === 'short' && tmQ.startedAt === 0
+    && tmEl.querySelector('.tm').classList.contains('is-break') && tmEl.querySelector('.tm-time').textContent === '5:00'
+    && [...doc.querySelectorAll('.toast')].some((t) => /Focus done/.test(t.textContent)), JSON.stringify(tmQ));
+  /** @type {HTMLElement} */ (tmEl.querySelector('.tm-skip')).click();
+  await sleep(50);
+  const skipped = tmEl.querySelector('.tm-label').textContent;
+  app.widgets.update(tm.id, { phase: 'focus', round: 1, focusMin: 25, autoNext: true, elapsed: 0, startedAt: Date.now() - 40 * 60_000 });   // away 40 min
+  await sleep(500);
+  const tmR = byId(tm.id).props;
+  check('pomodoro: skip, and catching up after being away', skipped === 'Tea · Focus 2/4' && tmR.phase === 'focus' && tmR.round === 2 && tmR.startedAt > 0
+    && /^1[45]:\d\d$/.test(tmEl.querySelector('.tm-time').textContent), JSON.stringify(tmR));
+  app.widgets.update(tm.id, { mode: 'timer', ...{ elapsed: 0, startedAt: 0 } });
 
   // ── Link: safe URLs only, new tab, no referrer ──
   const lk = app.widgets.add('link', { props: { url: 'example.com/docs', title: 'Docs' } });
@@ -642,6 +660,16 @@ async function main() {
   app.widgets.update('k1', { title: '' });
   await sleep(50);
   check('clock title shows, and hides when empty', clockOk && clockEl.querySelector('.clock-title').hasAttribute('hidden'));
+  app.widgets.update('k1', { tz: 'Asia/Kolkata', hour12: false });
+  await sleep(50);
+  const kolkata = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Kolkata' });
+  const tzOk = clockEl.querySelector('.clock-title').textContent === 'Kolkata' && clockEl.querySelector('.clock-time').textContent === kolkata;
+  app.widgets.update('k1', { tz: 'Nowhere/Gone' });
+  await sleep(50);
+  const fallbackOk = clockEl.querySelector('.clock-title').hasAttribute('hidden');
+  app.widgets.update('k1', { tz: '' });
+  await sleep(50);
+  check('clock time zone: city title and its time; unknown zone falls back', tzOk && fallbackOk);
   /** @type {HTMLElement} */ (calEl.querySelector(`.cal-day[data-key="${todayKey}"]`)).click();
   await sleep(350);
   const calPanel = $('.sheet-expanded .cal-panel');
@@ -650,6 +678,21 @@ async function main() {
     && /Marked/.test(calPanel.querySelector('button').textContent));
   win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   await sleep(400);
+
+  // ── Counter: several on one tile ──
+  const mc = app.widgets.add('counter', { props: { items: [
+    { id: 'a', label: 'Coffee', count: 1 }, { id: 'b', label: 'Water', count: 5 }, { id: 'c', label: 'Tea', count: 0 },
+  ] } });
+  app.widgets.place(mc.id, { w: 2, h: 2 });
+  await sleep(450);
+  const mcEl = /** @type {HTMLElement} */ ($(`[data-id="${mc.id}"]`));
+  /** @type {HTMLElement} */ (mcEl.querySelectorAll('.counter-hit')[1]).click();
+  /** @type {HTMLElement} */ (mcEl.querySelectorAll('.counter-dec')[0]).click();
+  await sleep(450);
+  const mcItems = byId(mc.id).props.items;
+  check('several counters on a tile count on their own', mcEl.querySelectorAll('.counter-cell').length === 3
+    && mcItems.map((i) => i.count).join() === '0,6,0' && mcEl.querySelectorAll('.counter-value')[1].textContent === '6'
+    && /Water: 6/.test(mcEl.querySelectorAll('.counter-hit')[1].getAttribute('aria-label')), JSON.stringify(mcItems));
 
   check('no errors or security-policy violations', errors.length === 0, errors.join(' | '));
 
