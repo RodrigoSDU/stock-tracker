@@ -32,17 +32,19 @@
  */
 
 import note from './widgets/note/note.js';
-import counter from './widgets/counter/counter.js';
 import clock from './widgets/clock/clock.js';
 import heading from './widgets/heading/heading.js';
 import checklist from './widgets/checklist/checklist.js';
 import stat from './widgets/stat/stat.js';
 import progress from './widgets/progress/progress.js';
-import countdown from './widgets/countdown/countdown.js';
-import timer from './widgets/timer/timer.js';
 import link from './widgets/link/link.js';
 import calendar from './widgets/calendar/calendar.js';
-import template from './widgets/_template/template.js'; // copy this one to start a new widget type
+// Samples not offered in this app: registered but hidden (the baseline smoke test uses them)
+import counter from './widgets/counter/counter.js';
+import countdown from './widgets/countdown/countdown.js';
+import timer from './widgets/timer/timer.js';
+import template from './widgets/_template/template.js';
+import holdings from './app/widgets/holdings/holdings.js';
 
 /** @type {import('./core/types.js').AppConfig} */
 export default {
@@ -71,17 +73,18 @@ export default {
   },
 
   /** Widget types available in the "Add widget" picker. */
-  widgets: [note, counter, clock, heading, checklist, stat, progress, countdown, timer, link, calendar, template],
+  widgets: [
+    holdings, stat, progress, heading, note, clock, link, checklist, calendar,
+    ...[counter, countdown, timer, template].map((w) => ({ ...w, hidden: true })),
+  ],
 
   /**
    * Widgets created on the very first launch (an empty layout afterwards stays empty).
    * { type, x?, y?, w?, h?, props? }: omit x/y to stack them top to bottom.
    */
   defaultLayout: [
-    { type: 'note', x: 0, y: 0, w: 4, h: 2, props: { title: 'Welcome', text: 'Long-press a widget to move it.\nThe pencil button edits the layout; + adds widgets.' } },
-    { type: 'clock', x: 0, y: 2, w: 2, h: 1 },
-    { type: 'counter', x: 2, y: 2, props: { label: 'Coffee' } },
-    { type: 'counter', x: 3, y: 2, props: { label: 'Water' } },
+    { type: 'holdings', x: 0, y: 0, w: 4, h: 3 },
+    { type: 'clock', x: 0, y: 3, w: 2, h: 1, props: { title: 'New York', tz: 'America/New_York' } },
   ],
 
   /** Minutes away after which widgets with a refresh() hook reload on return (0 = never). */

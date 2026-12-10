@@ -1,0 +1,89 @@
+/* Holdings styles ("hl-" prefix) and the buy form ("lf-"). */
+
+.hl { height: 100%; display: flex; flex-direction: column; padding: 10px 12px 6px; gap: 4px; }
+
+.hl-head { display: flex; align-items: center; gap: 6px; min-height: 24px; }
+.hl-title {
+  font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent);
+}
+.hl-count { flex: 1; font-size: 0.72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.hl-icon-btn {
+  width: 30px; height: 30px; flex-shrink: 0; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  background: transparent; border: none; color: var(--muted);
+}
+.hl-icon-btn:hover { background: var(--surface-hi); color: var(--text); }
+.hl-head .hl-icon-btn:last-child { margin-right: -6px; }
+
+.hl-total { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; row-gap: 0; }
+.hl-total-value { font-size: 1.45rem; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.hl-total-sub { font-size: 0.74rem; color: var(--muted); }
+.hl-gain { font-size: 0.8rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Gains and losses: colour plus the +/− sign, never colour alone */
+.is-up { color: var(--green); }
+.is-down { color: var(--red); }
+
+.hl-list {
+  list-style: none; margin: 2px -6px 0; padding: 0;
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+}
+.hl-list li + li { border-top: 1px solid var(--border); }
+.hl-row {
+  width: 100%; padding: 7px 6px; display: flex; align-items: center; gap: 10px; text-align: left;
+  background: transparent; border: none; border-radius: 8px;
+}
+.hl-row:hover { background: var(--surface-hi); }
+.hl-left, .hl-right { display: flex; flex-direction: column; min-width: 0; }
+.hl-left { flex: 1; }
+.hl-right { align-items: flex-end; flex-shrink: 0; }
+.hl-symbol { font-weight: 700; font-size: 0.95rem; letter-spacing: 0.01em; }
+.hl-value { font-weight: 600; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+.hl-sub {
+  font-size: 0.72rem; color: var(--muted); font-variant-numeric: tabular-nums;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.hl-sub.is-up { color: var(--green); }
+.hl-sub.is-down { color: var(--red); }
+
+.hl-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; }
+.hl-empty p { margin: 0; color: var(--muted); font-size: 0.88rem; }
+
+/* Narrow tiles (2 columns): drop the average cost line */
+@container widget (max-width: 220px) {
+  .hl-total-value { font-size: 1.15rem; }
+  .hl-left .hl-sub { display: none; }
+  .hl-row { padding-top: 5px; padding-bottom: 5px; }
+}
+
+/* ── Full screen ── */
+.hl-x { display: flex; flex-direction: column; gap: 18px; }
+.hl-x-summary { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 12px 24px; }
+.hl-x-summary .btn { margin-left: auto; }
+.hl-x-label { font-size: 0.75rem; color: var(--muted); }
+.hl-x-big { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.hl-x-none { margin: 0; color: var(--muted); }
+.hl-x-pos { scroll-margin-top: 12px; }
+.hl-x-pos-head { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+.hl-x-pos-head h3 { margin: 0; font-size: 1.05rem; }
+.hl-x-pos-sum { flex: 1; min-width: 0; font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.hl-x-lots { list-style: none; margin: 0; padding: 0; }
+.hl-x-lot {
+  width: 100%; padding: 10px 4px; display: flex; align-items: center; gap: 12px; text-align: left;
+  background: transparent; border: none; border-bottom: 1px solid var(--border); border-radius: 0;
+  font-variant-numeric: tabular-nums;
+}
+.hl-x-lot:hover { background: var(--surface-hi); }
+.hl-x-lot .icon { color: var(--muted); flex-shrink: 0; }
+.hl-x-lot-date { width: 88px; flex-shrink: 0; font-size: 0.8rem; color: var(--muted); }
+.hl-x-lot-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.hl-x-lot-note { font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.hl-x-lot-total { font-weight: 600; }
+
+/* ── Buy form ── */
+.lf { display: flex; flex-direction: column; }
+.lf-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lf-error:empty { display: none; }
+.lf-error { margin-top: 4px; font-size: 0.8rem; color: var(--red); }
+.lf .input[aria-invalid] { border-color: var(--red); }
+.lf-total { margin: 4px 0 0; min-height: 1.3em; font-size: 0.88rem; color: var(--muted); font-variant-numeric: tabular-nums; }
