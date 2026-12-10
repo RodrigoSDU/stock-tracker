@@ -6,7 +6,14 @@
  * CI:       headless Chrome dumps the page and looks for "SMOKE: PASS".
  *
  * Only keys starting with "zz-test-" are written or removed.
+ *
+ * An app's own checks go in app/tests/smoke.js (run after the baseline's).
+ * The baseline's checks use the sample widget types: an app that doesn't
+ * offer them keeps them registered but out of the picker, e.g.
+ * `{ ...counter, hidden: true }` in app.config.js → widgets.
  */
+
+import appSmoke from '../app/tests/smoke.js';
 
 const ID = 'zz-test-smoke';
 const out = document.getElementById('out');
@@ -694,6 +701,9 @@ async function main() {
     && mcItems.map((i) => i.count).join() === '0,6,0' && mcEl.querySelectorAll('.counter-value')[1].textContent === '6'
     && /Water: 6/.test(mcEl.querySelectorAll('.counter-hit')[1].getAttribute('aria-label')), JSON.stringify(mcItems));
 
+  // ── The app's own checks ──
+  await appSmoke({ app, win, doc, $, check, sleep, byId, saved });
+
   check('no errors or security-policy violations', errors.length === 0, errors.join(' | '));
 
   // ── First launch seeds defaultLayout ──
@@ -704,7 +714,8 @@ async function main() {
   await new Promise((res) => fresh.addEventListener('load', res));
   await sleep(400);
   const seeded = JSON.parse(localStorage.getItem('zz-test-smoke-fresh:layout') || 'null')?.data?.widgets || [];
-  check('first launch creates the default layout', seeded.length === 4 && fresh.contentDocument.querySelectorAll('.widget').length === 4, `${seeded.length} saved`);
+  const expected = app.config.defaultLayout.length;
+  check('first launch creates the default layout', seeded.length === expected && fresh.contentDocument.querySelectorAll('.widget').length === expected, `${seeded.length} saved`);
 }
 
 main()
