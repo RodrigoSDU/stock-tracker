@@ -1,4 +1,6 @@
-.canvas-wrap { padding-bottom: var(--safe-bottom); }
+/* overflow-x: clip: the edit-mode corner buttons' enlarged touch areas reach past the
+   canvas edge, which would otherwise let the page scroll sideways on phones. */
+.canvas-wrap { padding-bottom: var(--safe-bottom); overflow-x: clip; }
 
 .canvas {
   position: relative;

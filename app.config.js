@@ -31,6 +31,7 @@
 import note from './widgets/note/note.js';
 import counter from './widgets/counter/counter.js';
 import clock from './widgets/clock/clock.js';
+import heading from './widgets/heading/heading.js';
 import template from './widgets/_template/template.js'; // copy this one to start a new widget type
 
 /** @type {import('./core/types.js').AppConfig} */
@@ -60,7 +61,7 @@ export default {
   },
 
   /** Widget types available in the "Add widget" picker. */
-  widgets: [note, counter, clock, template],
+  widgets: [note, counter, clock, heading, template],
 
   /**
    * Widgets created on the very first launch (an empty layout afterwards stays empty).

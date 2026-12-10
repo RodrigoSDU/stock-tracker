@@ -292,9 +292,13 @@ async function main() {
   check('tidy up closes the gaps', byId(copy.id).y < 40 && noOverlaps(saved()));
 
   // ── Right-click menu ──
+  // The menu closes on scroll (correct). In a headless frame, scroll events from earlier
+  // steps can arrive late and close it right away, so retry a few times.
   [x, y] = center($('[data-id="k1"]'));
-  $('[data-id="k1"] .widget-shield').dispatchEvent(new win.PointerEvent('contextmenu', { bubbles: true, cancelable: true, pointerType: 'mouse', button: 2, clientX: x, clientY: y }));
-  await sleep(100);
+  for (let i = 0; i < 5 && !$('.menu'); i++) {
+    $('[data-id="k1"] .widget-shield').dispatchEvent(new win.PointerEvent('contextmenu', { bubbles: true, cancelable: true, pointerType: 'mouse', button: 2, clientX: x, clientY: y }));
+    await sleep(150);
+  }
   check('right-click opens the widget menu', !!$('.menu') && $('.menu').querySelectorAll('[role="menuitem"]').length >= 5, `menu=${!!$('.menu')} items=${$('.menu')?.querySelectorAll('[role="menuitem"]').length} edit=${editing()}`);
   win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   await sleep(50);
@@ -317,9 +321,14 @@ async function main() {
   // ── New widget goes near the last tap ──
   const m = { pitch: ($('#canvas').clientWidth - 10) / 2 };
   const lowRow = Math.max(...saved().map((w) => w.y + w.h)) + 1;
-  await sleep(400); // let the canvas height transition finish so the page can scroll that far
+  // The canvas grows with a height transition, which can stall in a headless frame
+  // (no render frames), leaving the page too short to scroll there. Skip it here.
+  $('#canvas').style.transition = 'none';
+  win.dispatchEvent(new win.Event('resize'));   // re-applies the canvas height
+  await sleep(50);
   win.scrollTo(0, $('#canvas').offsetTop + 10 + lowRow * m.pitch - 200);
   await sleep(50);
+  $('#canvas').style.transition = '';
   const cr2 = $('#canvas').getBoundingClientRect();
   const tx = cr2.left + 10 + 1 * m.pitch + m.pitch / 2, ty = cr2.top + 10 + lowRow * m.pitch + m.pitch / 2;
   ev($('#canvas'), 'pointerdown', tx, ty);
@@ -353,6 +362,31 @@ async function main() {
   check('clearing from the expanded view resets the tile', tplEl.querySelector('.tpl-value').textContent === '0' && !localStorage.getItem(`${ID}:w/${tpl.id}/history`));
   win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   await sleep(400);
+
+  // ── Section heading: full width, no card, settings ──
+  app.setEditMode(false);
+  const hd = app.widgets.add('heading');
+  await sleep(450);
+  const hdEl = /** @type {HTMLElement} */ ($(`[data-id="${hd.id}"]`));
+  const hdCols = app.state.prefs.get().columns;
+  check('heading spans every column', byId(hd.id).x === 0 && byId(hd.id).w === hdCols, `w=${byId(hd.id).w} of ${hdCols}`);
+  check('heading renders an h2 with the default title', hdEl.querySelector('h2.hd-title')?.textContent === 'Section' && hdEl.querySelector('.hd-subtitle').hasAttribute('hidden'));
+  check('heading has no card outside edit mode', win.getComputedStyle(hdEl).backgroundColor === 'rgba(0, 0, 0, 0)');
+  /** @type {HTMLElement} */ (hdEl.querySelector('.widget-cfg')).click();
+  await sleep(350);
+  const hdInputs = /** @type {HTMLInputElement[]} */ ([...doc.querySelectorAll('.sheet input.input')]);
+  hdInputs[0].value = 'Bills'; hdInputs[0].dispatchEvent(new win.Event('input', { bubbles: true }));
+  hdInputs[1].value = 'Due this month'; hdInputs[1].dispatchEvent(new win.Event('input', { bubbles: true }));
+  btnByText($('.sheet'), 'Center').click();
+  await sleep(450);
+  check('heading settings update title, subtitle and alignment',
+    hdEl.querySelector('.hd-title').textContent === 'Bills' && hdEl.querySelector('.hd-subtitle').textContent === 'Due this month'
+    && hdEl.querySelector('.hd').classList.contains('hd--center') && byId(hd.id).props.title === 'Bills');
+  win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await sleep(400);
+  app.widgets.update(hd.id, { title: '', subtitle: '', line: false });
+  await sleep(100);
+  check('an empty heading gets a placeholder', hdEl.querySelector('.hd').classList.contains('hd--empty') && hdEl.querySelector('.hd-text').hasAttribute('hidden'));
 
   check('no errors or security-policy violations', errors.length === 0, errors.join(' | '));
 

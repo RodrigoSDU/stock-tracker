@@ -1,0 +1,48 @@
+/*
+ * Section heading styles ("hd-" prefix).
+ * No card outside edit mode: it should read as part of the canvas.
+ */
+
+body:not(.edit-mode) .widget--heading { background: transparent; border-color: transparent; box-shadow: none; }
+body.edit-mode .widget--heading { background: color-mix(in srgb, var(--surface) 55%, transparent); }
+
+/* Text sits at the bottom of the row, close to the widgets it introduces. */
+.hd {
+  height: 100%; padding: 0 4px 6px;
+  display: flex; flex-direction: column; justify-content: flex-end;
+}
+.hd--line .hd-line { display: block; }
+.hd-line { display: none; height: 1px; margin-top: 6px; background: var(--border); flex-shrink: 0; }
+
+.hd-text { min-width: 0; }
+.hd-title {
+  margin: 0; font-size: 1.15rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.hd-subtitle {
+  margin: 2px 0 0; font-size: 0.8rem; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.hd--center { text-align: center; }
+
+/* Edit mode: leave room for the corner buttons, and show an empty heading. */
+body.edit-mode .hd { padding-left: 14px; padding-right: 14px; }
+body.edit-mode .hd--empty::after {
+  content: "Empty heading"; align-self: center; margin: auto 0;
+  font-size: 0.8rem; color: var(--muted);
+}
+
+/* Short rows (many columns on a phone): just the title. */
+@container widget (max-height: 48px) {
+  .hd { padding-bottom: 3px; }
+  .hd-title { font-size: 0.95rem; }
+  .hd-subtitle { display: none; }
+  .hd-line { margin-top: 3px; }
+}
+
+/* Two tall rows: a bigger title. */
+@container widget (min-height: 150px) {
+  .hd-title { font-size: 1.5rem; }
+  .hd-subtitle { font-size: 0.9rem; }
+}
