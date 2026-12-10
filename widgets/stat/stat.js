@@ -95,6 +95,7 @@ export default {
     currency: 'USD',
     better: 'up',         // up | down | none: colours the change green/red
     showTrend: true,
+    signed: false,        // "+" on positive values (gains, changes)
     source: null,         // null = manual, or a key from registerStatSource()
     updatedAt: 0,         // bumped when the history changes (re-renders both views)
   }),
@@ -133,8 +134,8 @@ export default {
       const last = history.at(-1);
       const src = getStatSource(p.source);
       label.textContent = p.label || src?.label || 'Stat';
-      value.textContent = last ? formatStat(last.v, p) : '–';
-      if (last && value.scrollWidth > value.clientWidth) value.textContent = formatStat(last.v, p, false, true);
+      value.textContent = last ? formatStat(last.v, p, !!p.signed) : '–';
+      if (last && value.scrollWidth > value.clientWidth) value.textContent = formatStat(last.v, p, !!p.signed, true);
       const line = changeLine(history, p);
       delta.textContent = line ? line.text : (last ? `As of ${when(last.t)}` : (src ? 'Waiting for data' : 'Tap to add a value'));
       delta.className = `st-delta${line ? ` is-${line.tone}` : ''}`;
@@ -189,7 +190,7 @@ export default {
       const history = ctx.storage.get(HISTORY_KEY, []);
       const last = history.at(-1);
       label.textContent = p.label || getStatSource(p.source)?.label || 'Stat';
-      value.textContent = last ? formatStat(last.v, p) : '–';
+      value.textContent = last ? formatStat(last.v, p, !!p.signed) : '–';
       const line = changeLine(history, p);
       delta.textContent = line?.text || (last ? `As of ${when(last.t)}` : 'No values yet.');
       delta.className = `st-delta${line ? ` is-${line.tone}` : ''}`;
@@ -234,6 +235,7 @@ export default {
       onChange: (v) => ctx.update({ better: v }),
     });
     let formatRow = formatPicker(), betterRow = betterPicker();
+    const signedRow = toggle({ label: 'Show + on positive values', hint: 'For gains and changes.', checked: !!p.signed, onChange: (v) => ctx.update({ signed: v }) });
 
     // Picking a source takes its label (unless you typed your own), format and direction.
     const pickSource = (key) => {
@@ -246,6 +248,7 @@ export default {
         ...(src?.format ? { format: src.format } : {}),
         ...(src?.currency ? { currency: src.currency } : {}),
         ...(src?.better ? { better: src.better } : {}),
+        signed: !!src?.signed,
       });
       if (!ownLabel) labelInput.value = '';
       labelInput.placeholder = src?.label || 'Steps';
@@ -253,6 +256,7 @@ export default {
       const nextFormat = formatPicker(), nextBetter = betterPicker();
       formatRow.replaceWith(nextFormat); betterRow.replaceWith(nextBetter);
       formatRow = nextFormat; betterRow = nextBetter;
+      /** @type {HTMLInputElement} */ (signedRow.querySelector('input')).checked = !!ctx.props.signed;
     };
     const sources = listStatSources();
     const options = [{ value: '', label: 'Manual' }, ...sources.map(([key, s]) => ({ value: key, label: s.label }))];
@@ -272,6 +276,7 @@ export default {
       formatRow,
       currency,
       betterRow,
+      signedRow,
       toggle({ label: 'Show trend line', hint: 'Needs two values and a tall or wide tile.', checked: p.showTrend, onChange: (v) => ctx.update({ showTrend: v }) }));
   },
 };

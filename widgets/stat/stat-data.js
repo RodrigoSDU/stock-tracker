@@ -4,9 +4,10 @@
 
 /**
  * get() returns NaN while there's no value yet (the tile says "Waiting for data").
- * format / currency / better: applied to the tile when this source is picked.
+ * format / currency / better / signed: applied to the tile when this source is picked.
+ * signed: show "+" on positive values (gains, changes).
  * @typedef {{ label?: string, get: () => number, subscribe?: (onChange: () => void) => (() => void),
- *   format?: 'plain' | 'compact' | 'currency' | 'percent', currency?: string, better?: 'up' | 'down' | 'none' }} StatSource
+ *   format?: 'plain' | 'compact' | 'currency' | 'percent', currency?: string, better?: 'up' | 'down' | 'none', signed?: boolean }} StatSource
  */
 
 /** @type {Map<string, StatSource>} */
