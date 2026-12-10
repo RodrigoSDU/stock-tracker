@@ -29,6 +29,7 @@ const ICONS = {
   lock:     [['rect', { x: 4.5, y: 10.5, width: 15, height: 10, rx: 2.5 }], ['path', { d: 'M8 10.5V7.5a4 4 0 0 1 8 0v3' }]],
   unlock:   [['rect', { x: 4.5, y: 10.5, width: 15, height: 10, rx: 2.5 }], ['path', { d: 'M8 10.5V7.5a4 4 0 0 1 7.75-1.4' }]],
   more:     [['circle', { cx: 5.5, cy: 12, r: 1.4 }], ['circle', { cx: 12, cy: 12, r: 1.4 }], ['circle', { cx: 18.5, cy: 12, r: 1.4 }]],
+  hourglass: [['path', { d: 'M7 3.5h10M7 20.5h10M8 3.5c0 4.5 8 4.5 8 8.5s-8 4-8 8.5M16 3.5c0 4.5-8 4.5-8 8.5s8 4 8 8.5' }]],
   ring:     [['circle', { cx: 12, cy: 12, r: 8.5, opacity: 0.35 }], ['path', { d: 'M12 3.5a8.5 8.5 0 0 1 8.5 8.5' }]],
   stat:     [['path', { d: 'M4 17l5-5 3.5 3.5L20 8' }], ['path', { d: 'M15 8h5v5' }]],
   heading:  [['path', { d: 'M6 5v14M16 5v14M6 12h10M19.5 19h-3' }]],

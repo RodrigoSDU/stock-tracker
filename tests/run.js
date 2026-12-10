@@ -12,6 +12,7 @@ import './net.test.js';
 import './time.test.js';
 import './stat.test.js';
 import './progress.test.js';
+import './countdown.test.js';
 
 const out = typeof document !== 'undefined' ? document.getElementById('out') : null;
 const ok = await run((line) => {

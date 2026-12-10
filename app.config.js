@@ -35,6 +35,7 @@ import heading from './widgets/heading/heading.js';
 import checklist from './widgets/checklist/checklist.js';
 import stat from './widgets/stat/stat.js';
 import progress from './widgets/progress/progress.js';
+import countdown from './widgets/countdown/countdown.js';
 import template from './widgets/_template/template.js'; // copy this one to start a new widget type
 
 /** @type {import('./core/types.js').AppConfig} */
@@ -64,7 +65,7 @@ export default {
   },
 
   /** Widget types available in the "Add widget" picker. */
-  widgets: [note, counter, clock, heading, checklist, stat, progress, template],
+  widgets: [note, counter, clock, heading, checklist, stat, progress, countdown, template],
 
   /**
    * Widgets created on the very first launch (an empty layout afterwards stays empty).

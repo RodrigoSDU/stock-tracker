@@ -517,6 +517,30 @@ async function main() {
   win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   await sleep(400);
 
+  // ── Countdown: days, the last hour in seconds, yearly ──
+  const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
+  const cd = app.widgets.add('countdown', { props: { label: 'Trip', date: inDays(12) } });
+  await sleep(450);
+  const cdEl = /** @type {HTMLElement} */ ($(`[data-id="${cd.id}"]`));
+  check('countdown shows whole days', cdEl.querySelector('.cd-value').textContent === '12' && cdEl.querySelector('.cd-unit').textContent === 'days'
+    && /Trip: 12 days to go/.test(cdEl.querySelector('.cd').getAttribute('aria-label')));
+  const soon = new Date(Date.now() + 10 * 60_000 + 30_000);
+  app.widgets.update(cd.id, { date: ymd(soon), time: `${String(soon.getHours()).padStart(2, '0')}:${String(soon.getMinutes()).padStart(2, '0')}` });
+  await sleep(100);
+  // Only the format: under --virtual-time-budget, IntersectionObserver never reports, so
+  // widgets never count as "on screen" and ctx.every() ticks are held back. (Ticking was
+  // checked in real time over the DevTools protocol: 10:06 → 10:04 in 2 s.)
+  const cdLast = cdEl.querySelector('.cd-value').textContent;
+  check('in the last hour it shows minutes and seconds', /^(9|10):\d{2}$/.test(cdLast), cdLast);
+  app.widgets.update(cd.id, { date: inDays(-1).replace(/^\d{4}/, '1990'), time: '', yearly: true });
+  await sleep(100);
+  check('yearly dates roll on to next year', /^3(64|65)$/.test(cdEl.querySelector('.cd-value').textContent) && /Every year/.test(cdEl.querySelector('.cd-when').textContent),
+    cdEl.querySelector('.cd-value').textContent);
+  app.widgets.update(cd.id, { date: inDays(-3), yearly: false });
+  await sleep(100);
+  check('past dates count up', cdEl.querySelector('.cd-value').textContent === '3' && cdEl.querySelector('.cd-unit').textContent === 'days ago');
+
   check('no errors or security-policy violations', errors.length === 0, errors.join(' | '));
 
   // ── First launch seeds defaultLayout ──

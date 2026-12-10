@@ -1,0 +1,43 @@
+/* Countdown styles ("cd-" prefix). */
+
+.cd {
+  height: 100%; padding: 10px 14px;
+  display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0;
+}
+.cd-label {
+  font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cd-figure { display: flex; align-items: baseline; gap: 6px; min-width: 0; white-space: nowrap; overflow: hidden; }
+.cd-value { font-size: 1.7rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.cd-unit { font-size: 0.9rem; font-weight: 600; color: var(--muted); }
+.cd-when { font-size: 0.74rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.cd.is-now .cd-value { color: var(--accent); }
+.cd.is-past .cd-value { color: var(--muted); }
+.cd.is-word .cd-value { font-size: 1.45rem; }
+
+/* Short tiles */
+@container widget (max-height: 90px) {
+  .cd { padding: 6px 12px; gap: 0; }
+  .cd-value { font-size: 1.4rem; }
+  .cd.is-word .cd-value { font-size: 1.2rem; }
+}
+/* Narrow (1 column): centred, no date line */
+@container widget (max-width: 110px) {
+  .cd { padding: 6px; align-items: center; text-align: center; }
+  .cd-figure { flex-direction: column; align-items: center; gap: 0; }
+  .cd-value { font-size: 1.3rem; }
+  .cd.is-word .cd-value { font-size: 0.95rem; }
+  .cd-unit { font-size: 0.7rem; }
+  .cd-when { display: none; }
+  .cd-label { font-size: 0.62rem; max-width: 100%; }
+}
+/* Big tiles */
+@container widget (min-height: 150px) and (min-width: 200px) {
+  .cd { gap: 4px; }
+  .cd-value { font-size: 3rem; }
+  .cd.is-word .cd-value { font-size: 2.2rem; }
+  .cd-unit { font-size: 1.1rem; }
+  .cd-when { font-size: 0.85rem; }
+}
