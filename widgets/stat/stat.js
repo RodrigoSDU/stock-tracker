@@ -11,8 +11,9 @@
  *       const tx = api.data.collection('transactions');
  *       registerStatSource('balance', {
  *         label: 'Balance',
- *         get: () => tx.all().reduce((sum, t) => sum + t.amount, 0),
+ *         get: () => tx.all().reduce((sum, t) => sum + t.amount, 0),   // NaN = no value yet
  *         subscribe: (onChange) => tx.subscribe(onChange),   // returns unsubscribe
+ *         format: 'currency', better: 'up',                  // optional: set on the tile when picked
  *       });
  *
  *     Then pick it in the tile's Settings → Source. The tile records each new
@@ -220,26 +221,57 @@ export default {
     });
     currency.hidden = p.format !== 'currency';
 
-    const sourcePicker = listStatSources().length ? segmented({
-      label: 'Source', value: p.source ?? null,
-      options: [{ value: null, label: 'Manual' }, ...listStatSources().map(([key, s]) => ({ value: key, label: s.label }))],
-      onChange: (v) => ctx.update({ source: v }),
-    }) : null;
+    const labelField = field({ label: 'Label', value: p.label, placeholder: getStatSource(p.source)?.label || 'Steps', onInput: (v) => ctx.update({ label: v.trim() }) });
+    const labelInput = /** @type {HTMLInputElement} */ (labelField.querySelector('input'));
+    const formatPicker = () => segmented({
+      label: 'Format', value: ctx.props.format,
+      options: [{ value: 'plain', label: '123' }, { value: 'compact', label: '1.2K' }, { value: 'currency', label: '$' }, { value: 'percent', label: '%' }],
+      onChange: (v) => { ctx.update({ format: v }); currency.hidden = v !== 'currency'; },
+    });
+    const betterPicker = () => segmented({
+      label: 'Better when', value: ctx.props.better,
+      options: [{ value: 'up', label: 'Higher' }, { value: 'down', label: 'Lower' }, { value: 'none', label: 'Neither' }],
+      onChange: (v) => ctx.update({ better: v }),
+    });
+    let formatRow = formatPicker(), betterRow = betterPicker();
+
+    // Picking a source takes its label (unless you typed your own), format and direction.
+    const pickSource = (key) => {
+      const src = getStatSource(key);
+      const prevSrc = getStatSource(ctx.props.source);
+      const ownLabel = ctx.props.label && ctx.props.label !== 'Steps' && ctx.props.label !== prevSrc?.label;
+      ctx.update({
+        source: key,
+        ...(ownLabel ? {} : { label: '' }),
+        ...(src?.format ? { format: src.format } : {}),
+        ...(src?.currency ? { currency: src.currency } : {}),
+        ...(src?.better ? { better: src.better } : {}),
+      });
+      if (!ownLabel) labelInput.value = '';
+      labelInput.placeholder = src?.label || 'Steps';
+      currency.hidden = ctx.props.format !== 'currency';
+      const nextFormat = formatPicker(), nextBetter = betterPicker();
+      formatRow.replaceWith(nextFormat); betterRow.replaceWith(nextBetter);
+      formatRow = nextFormat; betterRow = nextBetter;
+    };
+    const sources = listStatSources();
+    const options = [{ value: '', label: 'Manual' }, ...sources.map(([key, s]) => ({ value: key, label: s.label }))];
+    let sourcePicker = null;
+    if (sources.length && sources.length <= 2) {
+      sourcePicker = segmented({ label: 'Source', value: p.source ?? '', options, onChange: (v) => pickSource(v || null) });
+    } else if (sources.length) {   // many sources: a dropdown
+      const id = `st-src-${ctx.id}`;
+      const select = h('select', { id, class: 'input', onChange: () => pickSource(select.value || null) },
+        options.map((o) => h('option', { value: o.value, selected: o.value === (p.source ?? '') }, o.label)));
+      sourcePicker = h('div', { class: 'form-field' }, h('label', { class: 'form-label', for: id }, 'Source'), select);
+    }
 
     return h('div', null,
-      field({ label: 'Label', value: p.label, placeholder: 'Steps', onInput: (v) => ctx.update({ label: v.trim() }) }),
+      labelField,
       sourcePicker,
-      segmented({
-        label: 'Format', value: p.format,
-        options: [{ value: 'plain', label: '123' }, { value: 'compact', label: '1.2K' }, { value: 'currency', label: '$' }, { value: 'percent', label: '%' }],
-        onChange: (v) => { ctx.update({ format: v }); currency.hidden = v !== 'currency'; },
-      }),
+      formatRow,
       currency,
-      segmented({
-        label: 'Better when', value: p.better,
-        options: [{ value: 'up', label: 'Higher' }, { value: 'down', label: 'Lower' }, { value: 'none', label: 'Neither' }],
-        onChange: (v) => ctx.update({ better: v }),
-      }),
+      betterRow,
       toggle({ label: 'Show trend line', hint: 'Needs two values and a tall or wide tile.', checked: p.showTrend, onChange: (v) => ctx.update({ showTrend: v }) }));
   },
 };
