@@ -130,6 +130,8 @@ What a widget gets in `ctx`:
 | `ctx.shared` | storage shared by all widgets of this type (caches, history) |
 | `ctx.size`, `ctx.editMode`, `ctx.id` | read-only info |
 
+Long-press works anywhere on a widget, including on text fields that aren't focused. A focused field (the user is typing) keeps its normal text-selection long-press. To stop an element from ever starting a long-press, such as a slider or a canvas you draw on, add `data-no-drag` to it.
+
 Style only what's inside your widget. `.widget-body` is a CSS size container, so `@container widget (min-width: 200px) { … }` adapts to the widget's size.
 
 ### Rules that keep it secure

@@ -33,7 +33,21 @@ let drag = null;          // an active move or resize
 let rafId = 0;
 
 const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
-const isInteractive = (t) => !!t.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"], [data-no-drag]');
+const TEXT_FIELD = 'input, textarea, select, [contenteditable=""], [contenteditable="true"]';
+
+/**
+ * Should a press on `t` (in normal mode) be left alone instead of starting a long-press?
+ * - Anything inside [data-no-drag] opts out completely.
+ * - A text field opts out only while it's focused (the user is typing/selecting).
+ *   An unfocused field, like a note that fills its widget, can still be long-pressed;
+ *   a plain tap still focuses it as usual.
+ */
+function blocksHold(t) {
+  if (t.closest('[data-no-drag]')) return true;
+  const field = t.closest(TEXT_FIELD);
+  const active = document.activeElement;
+  return !!field && !!active && (field === active || field.contains(active));
+}
 
 export function setEditMode(on) {
   if (!on && drag) endDrag(true);
@@ -46,7 +60,7 @@ export function initInteract(canvasEl) {
 
   // Stop the long-press context menu / callout on widgets (but not inside text fields in normal mode).
   canvasEl.addEventListener('contextmenu', (e) => {
-    if (e.target.closest('.widget') && (ui.get().editMode || !isInteractive(e.target))) e.preventDefault();
+    if (e.target.closest('.widget') && (ui.get().editMode || !blocksHold(e.target))) e.preventDefault();
   });
 
   // While dragging, a non-passive touchmove handler is the reliable way to stop the page scrolling on mobile.
@@ -83,7 +97,7 @@ function onPointerDown(e) {
     if (edit) { e.preventDefault(); startResize(e, id); }
     return;
   }
-  if (!edit && isInteractive(e.target)) return;
+  if (!edit && blocksHold(e.target)) return;
   if (edit && e.pointerType === 'mouse') e.preventDefault(); // no text selection while dragging with a mouse
 
   pending = {
@@ -133,6 +147,9 @@ function onHold() {
   const p = pending;
   cancelPending();
   if (!p) return;
+  // A press on a text field may have focused it (mouse) — drop that so no caret/keyboard lingers.
+  const active = document.activeElement;
+  if (active && active !== document.body && canvas.getInstance(p.id)?.el.contains(active)) active.blur();
   if (!p.edit) setEditMode(true);
   haptic();
   startMove(p);
