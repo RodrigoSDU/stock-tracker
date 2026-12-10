@@ -1,8 +1,9 @@
 /*
  * Grid math. Pure functions, no DOM; tested in tests/.
  *
- * An item is { id, x, y, w, h, ... } in grid cells. x is the column (0-based),
- * y is the row (0-based, unbounded downwards).
+ * An item is { id, x, y, w, h, locked?, ... } in grid cells. x is the column
+ * (0-based), y is the row (0-based, unbounded downwards). A locked item never
+ * moves: everything else is pushed around it.
  */
 
 export const overlaps = (a, b) =>
@@ -21,12 +22,16 @@ const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
  * placed before it. Widgets only ever move down, never up, so gaps the user
  * leaves on purpose stay.
  *
+ * Locked items are placed first and stay put (unless two locked items overlap,
+ * e.g. after the column count changed); the rest flow down around them.
+ *
  * Returns new item objects in the same order as the input.
  */
 export function resolve(items, priorityId = null) {
   const order = items
     .map((it) => ({ ...it }))
     .sort((a, b) =>
+      Number(b.locked === true) - Number(a.locked === true) ||
       a.y - b.y ||
       (a.id === priorityId ? -1 : b.id === priorityId ? 1 : 0) ||
       a.x - b.x);
@@ -59,15 +64,44 @@ export function clampItem(item, cols, limits = {}) {
   return { ...item, x, y, w, h };
 }
 
-/** First free spot for a w×h item, scanning rows from `fromY` down, left to right. */
-export function findSpot(items, w, h, cols, fromY = 0) {
+/**
+ * First free spot for a w×h item, scanning rows from `fromY` down. Within a row,
+ * columns are tried left to right, or nearest-first to `preferX` when given.
+ */
+export function findSpot(items, w, h, cols, fromY = 0, preferX = null) {
   w = Math.min(w, cols);
-  for (let y = Math.max(0, fromY); ; y++) {
-    for (let x = 0; x <= cols - w; x++) {
+  const xs = [];
+  for (let x = 0; x <= cols - w; x++) xs.push(x);
+  if (preferX != null) {
+    const target = clamp(Math.round(preferX), 0, cols - w);
+    xs.sort((a, b) => Math.abs(a - target) - Math.abs(b - target) || a - b);
+  }
+  for (let y = Math.max(0, Math.round(fromY)); ; y++) {
+    for (const x of xs) {
       const c = { x, y, w, h };
       if (!items.some((i) => overlaps(i, c))) return { x, y };
     }
   }
+}
+
+/**
+ * "Tidy up": move every widget up as far as it can go, closing the gaps.
+ * Order and columns are kept; locked items stay where they are.
+ * Returns new item objects in the input order.
+ */
+export function compact(items) {
+  const order = items
+    .map((it) => ({ ...it }))
+    .sort((a, b) => Number(b.locked === true) - Number(a.locked === true) || a.y - b.y || a.x - b.x);
+  const placed = [];
+  for (const it of order) {
+    if (it.locked !== true) {
+      while (it.y > 0 && !placed.some((p) => overlaps(p, { ...it, y: it.y - 1 }))) it.y--;
+    }
+    placed.push(it);
+  }
+  const byId = new Map(placed.map((p) => [p.id, p]));
+  return items.map((it) => byId.get(it.id));
 }
 
 /**
@@ -99,7 +133,9 @@ export function sanitizeItems(raw, cols, limitsFor = () => ({})) {
     if (x === null || y === null || w === null || h === null) continue;
     const props = it.props && typeof it.props === 'object' && !Array.isArray(it.props) ? it.props : {};
     seen.add(it.id);
-    clean.push(clampItem({ ...it, x, y, w, h, props }, cols, limitsFor(it)));
+    const item = clampItem({ ...it, x, y, w, h, props }, cols, limitsFor(it));
+    if (item.locked !== true) delete item.locked; // only `true` means locked
+    clean.push(item);
   }
 
   const items = isValid(clean) ? clean : resolve(clean);

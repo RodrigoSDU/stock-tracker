@@ -63,6 +63,33 @@ button { cursor: pointer; }
 .toast.show { opacity: 1; transform: none; }
 .toast-error { color: var(--red); }
 
+/* Visible to screen readers only */
+.sr-only {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ── Popup menu (core/ui/menu.js) ── */
+.menu {
+  position: fixed; left: 0; top: 0; z-index: 300;
+  min-width: 190px; padding: 6px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  box-shadow: var(--shadow-lift);
+  opacity: 0; scale: 0.97; transform-origin: top left;
+  transition: opacity 120ms, scale 120ms var(--ease);
+}
+.menu.open { opacity: 1; scale: 1; }
+.menu-item {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  min-height: 36px; padding: 0 10px; border: none; border-radius: 8px;
+  background: transparent; color: var(--text); text-align: left; font-size: 0.9rem;
+}
+.menu-item .icon { color: var(--muted); }
+.menu-item:hover:not(:disabled), .menu-item:focus-visible { background: var(--surface-hi); outline: none; }
+.menu-item:disabled { opacity: 0.4; cursor: default; }
+.menu-item-danger, .menu-item-danger .icon { color: var(--red); }
+.menu-sep { height: 1px; margin: 5px 4px; background: var(--border); }
+
 /* ── Startup failure ── */
 .fatal { margin: 40px 20px; padding: 20px; border-radius: var(--r); background: var(--red-dim); color: var(--red); }
 .fatal pre { margin-top: 10px; white-space: pre-wrap; font-family: var(--mono); font-size: 0.85rem; }

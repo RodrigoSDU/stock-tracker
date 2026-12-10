@@ -1,10 +1,11 @@
 /*
- * "Add widget" sheet: lists every registered widget type.
+ * "Add widget" sheet: lists every registered widget type. The new widget goes
+ * near the spot last pressed on the canvas (if still on screen), else at the top of the view.
  */
 
 import { listWidgetTypes } from './registry.js';
 import { addWidget } from './layout.js';
-import { rowAtViewportTop, reveal } from './canvas.js';
+import { placementHint, reveal } from './canvas.js';
 import { h } from './ui/dom.js';
 import { icon } from './ui/icons.js';
 import { openSheet } from './ui/sheet.js';
@@ -15,7 +16,7 @@ export function openWidgetPicker() {
 
   const add = (type) => {
     sheet.close();
-    const item = addWidget(type, { nearY: rowAtViewportTop() });
+    const item = addWidget(type, placementHint());
     requestAnimationFrame(() => reveal(item.id));
     requestPersistence(); // first real data: a good moment to ask (Firefox shows a prompt)
   };

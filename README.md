@@ -28,16 +28,22 @@ python -m http.server 8000        # or: npm run serve
 
 | Action | Phone | Desktop |
 | --- | --- | --- |
-| Add a widget | **+** in the header | same |
-| Rearrange | Long-press a widget, which enters **edit mode** and picks it up | Edit button, then drag |
+| Add a widget | **+** in the header. It goes near the spot you last tapped, if that's still on screen | same, or **A** |
+| Rearrange | Long-press a widget, which enters **edit mode** and picks it up | Edit button (**E**), then drag, or arrow keys |
 | Resize | In edit mode, drag the corner handle (resizable widgets only) | same, or Shift + arrow keys |
-| Widget settings | In edit mode, tap the widget or its ⚙ badge | same, or Enter |
+| Widget options (settings, duplicate, lock) | In edit mode, tap the widget or its ⚙/⋯ badge | same, Enter, or right-click a widget in any mode |
+| Duplicate / lock | From the widget's options | same, or **D** / **L** on a focused widget |
 | Delete | In edit mode, the red × | same, or Delete |
-| Leave edit mode | **Done**, or tap empty space | same, or Esc |
-| Show grid, theme, columns (2–10), export/import | Header buttons and Settings | same |
+| Tidy up (close the gaps) | In edit mode, the ⤒ button in the header | same, or **T** |
+| Leave edit mode | **Done**, or tap empty space | same, Esc or **E** |
+| Theme, columns (2–10), row height, wiggle, export/import | Settings | same, **G** toggles the grid |
 | Storage use, protection, install | Settings → Storage | same |
 
-The layout is locked outside edit mode, so widgets can be used without moving them by accident. Dropping a widget onto another one pushes the **lower** widget down. Widgets never float up on their own, so gaps you leave stay where they are.
+The layout is locked outside edit mode, so widgets can be used without moving them by accident. Dropping a widget onto another one pushes the **lower** widget down. Widgets never float up on their own, so gaps you leave stay where they are until you press **Tidy up**.
+
+A **locked** widget can't be moved, resized or deleted; other widgets flow around it. Edit mode gives one short nudge when it starts. The classic continuous wiggle is a setting.
+
+Accessibility: while a sheet is open, the page behind it is inert and Tab stays inside the sheet. Moves, resizes, duplicates and edit mode are announced to screen readers, and focused widgets describe their keyboard controls.
 
 ## Project layout
 
@@ -51,6 +57,7 @@ core/               the engine (don't edit in clones)
   main.js           startup order
   types.js          JSDoc types for the editor (WidgetDef, WidgetCtx, AppConfig…)
   install.js        Home Screen install prompt + persistent-storage request
+  actions.js        widget options sheet, right-click menu, duplicate, lock, tidy up
   time.js           shared clock-aligned timers (every 'minute'…), paused while hidden
   data.js           collections: ordered lists of records shared across widgets
   net.js            getJSON with cache, timeout, retries and CSP check
@@ -63,7 +70,7 @@ core/               the engine (don't edit in clones)
   canvas.js         renders widgets, grid overlay, infinite height, widget ctx
   interact.js       edit mode, long-press, drag, resize, auto-scroll, keyboard
   header.js picker.js settings.js theme.js backup.js api.js
-  ui/               h() DOM builder, icons, sheet, confirm, toast, form controls, charts
+  ui/               h() DOM builder, icons, sheet, confirm, toast, form, charts, menu, announce
 styles/             tokens.css (colours, radii…) + component styles
 widgets/            sample widgets: note, counter, clock
 app/                your app's own code (empty in the baseline)
@@ -199,12 +206,12 @@ Series colours are the `--chart-1` to `--chart-8` tokens, used in a fixed order 
 - `defaultLayout`: widgets created on the very first launch, e.g. `[{ type: 'note', x: 0, y: 0, w: 4, h: 2, props: { title: 'Welcome' } }]`. Leave out `x`/`y` to stack them.
 - `refreshOnResume`: minutes away before widgets with `refresh()` reload on return (0 = never).
 - `setup(api)`: runs once before the first render. `api` exposes:
-  - `api.state`, `api.storage` (app storage), `api.widgets` (`add`, `remove`, `update`, `place`, `register`, `expand`, `refreshAll`)
+  - `api.state`, `api.storage` (app storage), `api.widgets` (`add`, `remove`, `update`, `place`, `duplicate`, `lock`, `tidy`, `register`, `expand`, `refreshAll`)
   - `api.header.setSubtitle('3 due today')` and `api.header.setBadge('settings', 2)` (`true` for a dot, 0 to clear)
   - `api.data.collection(name)`: see below
   - `api.net.getJSON(url, options)`: see below
   - `api.every('minute', fn)`: shared, clock-aligned timer
-  - the UI kit: `api.ui.h`, `openSheet`, `confirm`, `toast`, `form`, `icon`, `charts`
+  - the UI kit: `api.ui.h`, `openSheet`, `confirm`, `toast`, `form`, `icon`, `charts`, `menu` (popup menu), `announce` (screen-reader message)
 
 ### Collections (`core/data.js`)
 

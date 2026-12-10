@@ -6,20 +6,26 @@
  *
  * Edit mode: widget content is covered by a "shield" so it can't be used.
  *   Short hold (or mouse drag) → move.     Corner handle → resize.
- *   Tap → widget settings (if any).        Tap empty canvas / Done / Esc → leave.
+ *   Tap → widget options.                  Tap empty canvas / Done / Esc → leave.
  *   Keyboard on a focused widget: arrows move, Shift+arrows resize,
- *   Enter opens settings, Delete removes.
+ *   Enter opens options, D duplicates, L locks, Delete removes.
  *
+ * Any mode: right-click (or the menu key) on a widget opens its menu.
+ * Locked widgets can't be moved, resized or deleted from here.
  * Overlaps always push the lower widget down (see grid.resolve).
+ * Moves and resizes are announced to screen readers.
  */
 
-import { layout, ui } from './state.js';
+import { layout, prefs, ui } from './state.js';
 import { resolve } from './grid.js';
 import { limitsFor, getWidgetType } from './registry.js';
-import { commitLayout, placeWidget } from './layout.js';
+import { commitLayout, placeWidget, isLocked } from './layout.js';
 import * as canvas from './canvas.js';
+import { openWidgetOptions, openWidgetMenu, requestDelete, duplicate, toggleLock, where } from './actions.js';
 import { haptic } from './ui/dom.js';
 import { hasOpenSheet } from './ui/sheet.js';
+import { announce } from './ui/announce.js';
+import { toast } from './ui/toast.js';
 
 const HOLD_NORMAL = 450;  // ms to long-press into edit mode
 const HOLD_EDIT = 160;    // ms to pick up a widget while already editing
@@ -31,6 +37,7 @@ const MAX_SPEED = 16;     // px per frame
 let pending = null;       // a press that may become a drag
 let drag = null;          // an active move or resize
 let rafId = 0;
+let lastPointerType = 'mouse';
 
 const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
 const TEXT_FIELD = 'input, textarea, select, [contenteditable=""], [contenteditable="true"]';
@@ -51,16 +58,46 @@ function blocksHold(t) {
 
 export function setEditMode(on) {
   if (!on && drag) endDrag(true);
+  if (!!on === ui.get().editMode) return;
   ui.patch({ editMode: !!on });
+  announce(on
+    ? 'Editing layout. Drag widgets to move them, or focus one and use the arrow keys. Press Escape when done.'
+    : 'Done editing');
+}
+
+const nameOf = (item) => getWidgetType(item.type)?.name || item.type;
+
+/** Tell the user (gently) that a locked widget stays put. */
+function lockedNudge(id) {
+  const el = canvas.getInstance(id)?.el;
+  if (el) { el.classList.remove('nudge-locked'); void el.offsetWidth; el.classList.add('nudge-locked'); }
+  haptic(20);
+  toast('Locked. Unlock it in its options to move it.');
 }
 
 export function initInteract(canvasEl) {
   canvasEl.addEventListener('pointerdown', onPointerDown);
   canvasEl.addEventListener('keydown', onKeyDown);
 
-  // Stop the long-press context menu / callout on widgets (but not inside text fields in normal mode).
+  canvasEl.addEventListener('pointerdown', (e) => { lastPointerType = e.pointerType; }, true);
+
+  // Mouse right-click / menu key → widget menu. Touch long-press is ours (drag), so no callout there.
+  // In normal mode a text field keeps the browser's own menu (copy, paste…).
   canvasEl.addEventListener('contextmenu', (e) => {
-    if (e.target.closest('.widget') && (ui.get().editMode || !blocksHold(e.target))) e.preventDefault();
+    const wEl = e.target.closest('.widget');
+    if (!wEl) return;
+    const edit = ui.get().editMode;
+    // contextmenu is a PointerEvent in current browsers ('' = keyboard); older ones: use the last press.
+    const type = typeof e.pointerType === 'string' ? e.pointerType : lastPointerType;
+    const keyboard = type === '' || (e.clientX === 0 && e.clientY === 0);
+    if (!edit && blocksHold(e.target)) return;
+    if (!edit && !keyboard && type === 'mouse' && e.target.closest(TEXT_FIELD)) return; // copy/paste menu
+    e.preventDefault();
+    if (drag) return;
+    if (type !== 'mouse' && !keyboard) return; // touch long-press: handled as a hold
+    cancelPending();
+    const r = wEl.getBoundingClientRect();
+    openWidgetMenu(wEl.dataset.id, keyboard ? r.left + 12 : e.clientX, keyboard ? r.top + 12 : e.clientY);
   });
 
   // While dragging, a non-passive touchmove handler is the reliable way to stop the page scrolling on mobile.
@@ -73,10 +110,19 @@ export function initInteract(canvasEl) {
     }
   });
 
-  ui.subscribe((s) => {
+  let nudgeTimer = 0;
+  ui.subscribe((s, prev) => {
     document.body.classList.toggle('edit-mode', s.editMode);
     document.body.classList.toggle('is-dragging', s.dragging);
+    // One short nudge when edit mode starts (unless "wiggle while editing" is on).
+    if (s.editMode && !prev?.editMode) {
+      document.body.classList.add('edit-enter');
+      clearTimeout(nudgeTimer);
+      nudgeTimer = setTimeout(() => document.body.classList.remove('edit-enter'), 700);
+    }
   });
+  prefs.subscribe((p) => document.body.classList.toggle('wiggle', p.wiggle));
+  document.body.classList.toggle('wiggle', prefs.get().wiggle);
 }
 
 /* ── Press → hold → drag ───────────────────────────────────────────────── */
@@ -94,7 +140,7 @@ function onPointerDown(e) {
   const id = wEl.dataset.id;
   if (e.target.closest('.widget-btn')) return;
   if (e.target.closest('.widget-resize')) {
-    if (edit) { e.preventDefault(); startResize(e, id); }
+    if (edit && !isLocked(id)) { e.preventDefault(); startResize(e, id); }
     return;
   }
   if (!edit && blocksHold(e.target)) return;
@@ -131,7 +177,7 @@ function onPendingUp(e) {
   if (!pending || e.pointerId !== pending.pointerId) return;
   const p = pending;
   cancelPending();
-  if (p.edit) canvas.openWidgetSettings(p.id); // a tap in edit mode
+  if (p.edit) openWidgetOptions(p.id); // a tap in edit mode
 }
 
 function cancelPending() {
@@ -151,6 +197,7 @@ function onHold() {
   const active = /** @type {HTMLElement | null} */ (document.activeElement);
   if (active && active !== document.body && canvas.getInstance(p.id)?.el.contains(active)) active.blur();
   if (!p.edit) setEditMode(true);
+  if (isLocked(p.id)) { lockedNudge(p.id); return; }
   haptic();
   startMove(p);
 }
@@ -168,6 +215,7 @@ function watchEmptyTap(e) {
 /* ── Move ──────────────────────────────────────────────────────────────── */
 
 function startMove(p) {
+  if (isLocked(p.id)) { lockedNudge(p.id); return; }
   const inst = canvas.getInstance(p.id);
   const snapshot = layout.get().widgets;
   const item = snapshot.find((w) => w.id === p.id);
@@ -280,7 +328,7 @@ function onDragCancel(e) {
 
 function endDrag(commit) {
   if (!drag) return;
-  const { el, result, snapshot } = drag;
+  const { el, result, snapshot, id } = drag;
   drag = null;
   cancelAnimationFrame(rafId);
   removeEventListener('pointermove', onDragMove);
@@ -292,10 +340,19 @@ function endDrag(commit) {
   canvas.showPreview(null);
   ui.patch({ dragging: false });
 
-  if (commit && result) commitLayout(result);   // re-renders and animates into place
-  else canvas.positionAll(snapshot);
+  if (commit && result) {
+    commitLayout(result);   // re-renders and animates into place
+    announceChange(snapshot.find((w) => w.id === id), result.find((w) => w.id === id));
+  } else canvas.positionAll(snapshot);
   if (commit) el.focus({ preventScroll: true });
   suppressClickOn(el);
+}
+
+/** "Note moved to row 3, column 2" / "Clock resized to 2 by 3" / nothing if unchanged. */
+function announceChange(before, after) {
+  if (!before || !after) return;
+  if (before.w !== after.w || before.h !== after.h) announce(`${nameOf(after)} resized to ${after.w} by ${after.h}`);
+  else if (before.x !== after.x || before.y !== after.y) announce(`${nameOf(after)} moved to ${where(after)}`);
 }
 
 /**
@@ -346,6 +403,7 @@ function onKeyDown(e) {
   const d = ARROWS[e.key];
   if (d) {
     e.preventDefault();
+    if (item.locked) { lockedNudge(id); return; }
     if (e.shiftKey) {
       if (getWidgetType(item.type)?.resizable) placeWidget(id, { w: item.w + d[0], h: item.h + d[1] });
     } else {
@@ -360,12 +418,19 @@ function onKeyDown(e) {
         if (above.length) placeWidget(id, { y: Math.min(...above.map((w) => w.y)) });
       }
     }
+    announceChange(item, layout.get().widgets.find((w) => w.id === id));
     requestAnimationFrame(() => wEl.focus({ preventScroll: false }));
   } else if (e.key === 'Delete' || e.key === 'Backspace') {
     e.preventDefault();
-    canvas.requestDelete(id);
+    requestDelete(id);
   } else if (e.key === 'Enter' || e.key === ' ') {
     e.preventDefault();
-    canvas.openWidgetSettings(id);
+    openWidgetOptions(id);
+  } else if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'd' || e.key === 'D')) {
+    e.preventDefault();
+    duplicate(id);
+  } else if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'l' || e.key === 'L')) {
+    e.preventDefault();
+    toggleLock(id);
   }
 }

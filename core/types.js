@@ -115,7 +115,7 @@
  * @property {string} id         storage prefix, unique per app on the origin
  * @property {string} name
  * @property {string} version
- * @property {{ columns?: number, minColumns?: number, maxColumns?: number, gap?: number, rowHeight?: number | null, maxWidth?: number }} grid
+ * @property {{ columns?: number, wideColumns?: number | null, minColumns?: number, maxColumns?: number, gap?: number, rowHeight?: number | null, maxWidth?: number }} grid
  * @property {WidgetDef[]} widgets
  * @property {HeaderButton[]} [headerButtons]
  * @property {AppSetting[]} [settings]

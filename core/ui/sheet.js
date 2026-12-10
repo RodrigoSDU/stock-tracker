@@ -5,6 +5,9 @@
  *   sheet.close()
  *
  * Close it by tapping the backdrop, pressing Escape, the × button, or swiping the grip down.
+ *
+ * Accessibility: while a sheet is open, the page behind it (and any sheet
+ * below it) is `inert`, and Tab cycles inside the top sheet.
  */
 
 import { h } from './dom.js';
@@ -14,6 +17,33 @@ const stack = [];
 
 function root() {
   return document.getElementById('overlay-root') || document.body;
+}
+
+/** Only the top sheet can be reached; the page and lower sheets are inert. */
+function updateInert() {
+  const open = stack.length > 0;
+  for (const el of document.querySelectorAll('#app-header, .canvas-wrap')) {
+    /** @type {HTMLElement} */ (el).inert = open;
+  }
+  stack.forEach((s, i) => {
+    const top = i === stack.length - 1;
+    s.el.inert = !top;
+    s.backdrop.inert = !top;
+  });
+}
+
+const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
+
+/** Keep Tab / Shift+Tab inside the sheet. */
+function trapFocus(e, sheet) {
+  if (e.key !== 'Tab') return;
+  const items = [...sheet.querySelectorAll(FOCUSABLE)].filter((el) => /** @type {HTMLElement} */ (el).offsetParent !== null);
+  if (!items.length) { e.preventDefault(); sheet.focus(); return; }
+  const first = /** @type {HTMLElement} */ (items[0]);
+  const last = /** @type {HTMLElement} */ (items.at(-1));
+  const active = document.activeElement;
+  if (e.shiftKey && (active === first || active === sheet)) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus(); }
 }
 
 /**
@@ -58,14 +88,18 @@ export function openSheet({ title = '', content = null, actions = null, onClose,
   grip.addEventListener('pointerdown', onDown);
   header.addEventListener('pointerdown', onDown);
 
-  const api = { el: sheet, body, close };
+  sheet.addEventListener('keydown', (e) => trapFocus(e, sheet));
+
+  const api = { el: sheet, backdrop, body, close };
   stack.push(api);
+  updateInert();
 
   function close() {
     if (closed) return;
     closed = true;
     stack.splice(stack.indexOf(api), 1);
     if (!stack.length) document.body.classList.remove('sheet-open');
+    updateInert();
     sheet.classList.remove('open');
     backdrop.classList.remove('open');
     setTimeout(() => { sheet.remove(); backdrop.remove(); }, 260);

@@ -4,8 +4,8 @@
 
 import { layout, prefs } from './state.js';
 import { getWidgetType, limitsFor } from './registry.js';
-import { findSpot, reflow, resolve, clampItem, sanitizeItems } from './grid.js';
-import { scoped, listKeys, remove } from './storage.js';
+import { findSpot, reflow, resolve, clampItem, sanitizeItems, compact } from './grid.js';
+import { scoped, listKeys, remove, readEnvelope, writeEnvelope } from './storage.js';
 
 const widgets = () => layout.get().widgets;
 const setWidgets = (list) => layout.set({ ...layout.get(), widgets: list });
@@ -15,14 +15,17 @@ export function newId() {
   return Math.random().toString(36).slice(2, 10);
 }
 
-/** Add a widget of `type` at the first free spot at or below row `nearY`. Returns the new item. */
-export function addWidget(type, { nearY = 0, props = {} } = {}) {
+/**
+ * Add a widget of `type` at the first free spot at or below row `nearY`
+ * (nearest to column `nearX` within a row, if given). Returns the new item.
+ */
+export function addWidget(type, { nearY = 0, nearX = null, props = {} } = {}) {
   const def = getWidgetType(type);
   if (!def) throw new Error(`Unknown widget type "${type}"`);
   const cols = prefs.get().columns;
   const w = Math.min(def.size.w, cols);
   const h = def.size.h;
-  const spot = findSpot(widgets(), w, h, cols, nearY);
+  const spot = findSpot(widgets(), w, h, cols, nearY, nearX == null ? null : nearX - Math.floor((w - 1) / 2));
   const item = { id: newId(), type, x: spot.x, y: spot.y, w, h, props: { ...def.defaults(), ...props } };
   setWidgets([...widgets(), item]);
   return item;
@@ -31,6 +34,47 @@ export function addWidget(type, { nearY = 0, props = {} } = {}) {
 export function removeWidget(id) {
   setWidgets(widgets().filter((w) => w.id !== id));
   scoped(`w/${id}`).clear();
+}
+
+/**
+ * Copy a widget (props, size and its own storage) into the nearest free spot
+ * at or below it. The copy is never locked. Returns the new item, or null.
+ */
+export function duplicateWidget(id) {
+  const src = getWidget(id);
+  if (!src) return null;
+  const cols = prefs.get().columns;
+  const newIdValue = newId();
+  const spot = findSpot(widgets(), src.w, src.h, cols, src.y, src.x);
+  const { locked, ...rest } = src;
+  const item = { ...rest, id: newIdValue, ...spot, props: structuredClone(src.props || {}) };
+  for (const k of listKeys()) {
+    if (!k.startsWith(`w/${id}/`)) continue;
+    const env = readEnvelope(k);
+    if (env) writeEnvelope(`w/${newIdValue}/${k.slice(`w/${id}/`.length)}`, env);
+  }
+  setWidgets([...widgets(), item]);
+  return item;
+}
+
+/** Lock or unlock a widget (locked: can't be moved, resized or deleted from the UI). */
+export function setLocked(id, locked) {
+  setWidgets(widgets().map((w) => {
+    if (w.id !== id) return w;
+    const { locked: _, ...rest } = w;
+    return locked ? { ...rest, locked: true } : rest;
+  }));
+}
+
+export const isLocked = (id) => getWidget(id)?.locked === true;
+
+/** Close the gaps: move every widget up as far as it goes. Returns how many moved. */
+export function tidyLayout() {
+  const before = widgets();
+  const after = compact(before);
+  const moved = after.filter((w, i) => w.y !== before[i].y).length;
+  if (moved) setWidgets(after);
+  return moved;
 }
 
 export function getWidget(id) {

@@ -46,11 +46,13 @@ export default {
   grid: {
     /** Default column count; the user can change it in Settings. */
     columns: 4,
+    /** Default on a first launch on a wide screen (≥ 1000px); null = same as `columns`. */
+    wideColumns: 6,
     minColumns: 2,
     maxColumns: 10,
     /** Space between cells, in px. Also used as the canvas edge padding. */
     gap: 10,
-    /** Row height in px; null makes cells square. */
+    /** Default row height in px; null makes cells square. The user can change it in Settings. */
     rowHeight: null,
     /** On wide screens the canvas stops growing here and is centred, in px. */
     maxWidth: 760,

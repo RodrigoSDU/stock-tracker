@@ -59,3 +59,9 @@ body.edit-mode .brand-mode { display: inline-block; }
 /* Refresh button spins while refreshing */
 .icon-btn.spinning .icon { animation: spin 0.8s linear infinite; }
 @keyframes spin { to { rotate: 360deg; } }
+
+/* Edit mode: the grid is always visible, so its toggle makes room for Tidy up */
+body.edit-mode .header-actions [data-id="grid"] { display: none; }
+@media (max-width: 400px) {
+  body.edit-mode .brand-mode { display: none; }
+}

@@ -1,5 +1,5 @@
 import { test, eq, assert } from './harness.js';
-import { overlaps, resolve, clampItem, findSpot, reflow, bottom, isValid, sanitizeItems } from '../core/grid.js';
+import { overlaps, resolve, clampItem, findSpot, reflow, bottom, isValid, sanitizeItems, compact } from '../core/grid.js';
 
 const W = (id, x, y, w, h) => ({ id, x, y, w, h });
 const pos = (items) => Object.fromEntries(items.map((i) => [i.id, [i.x, i.y, i.w, i.h]]));
@@ -126,4 +126,49 @@ test('sanitizeItems: resolves overlaps and handles a non-array', () => {
   const r = sanitizeItems([{ id: 'a', type: 't', x: 0, y: 0, w: 2, h: 2, props: {} }, { id: 'b', type: 't', x: 1, y: 1, w: 2, h: 2, props: {} }], 4);
   assert(isValid(r.items));
   eq(sanitizeItems({ nope: 1 }, 4), { items: [], dropped: 0, changed: true });
+});
+
+/* ── Phase C: locked items, compact, preferX ── */
+
+const L = (id, x, y, w, h) => ({ id, x, y, w, h, locked: true });
+
+test('resolve: a locked widget is never pushed, even by the dragged one', () => {
+  const items = [W('a', 0, 0, 2, 2), L('b', 0, 1, 2, 2)];
+  eq(pos(resolve(items, 'a')), { a: [0, 3, 2, 2], b: [0, 1, 2, 2] });
+});
+
+test('resolve: widgets flow around a locked one', () => {
+  const items = [L('l', 0, 2, 4, 1), W('a', 0, 1, 2, 2), W('b', 2, 3, 2, 1)];
+  const r = resolve(items, 'a');
+  eq(pos(r).l, [0, 2, 4, 1]);
+  assert(isValid(r));
+});
+
+test('compact: closes gaps upward, keeps columns and order', () => {
+  const items = [W('a', 0, 2, 2, 1), W('b', 2, 5, 2, 2), W('c', 0, 6, 1, 1)];
+  eq(pos(compact(items)), { a: [0, 0, 2, 1], b: [2, 0, 2, 2], c: [0, 1, 1, 1] });
+});
+
+test('compact: locked widgets stay put and block others', () => {
+  const items = [L('l', 0, 1, 4, 1), W('a', 0, 4, 2, 1), W('b', 2, 0, 2, 1)];
+  eq(pos(compact(items)), { l: [0, 1, 4, 1], a: [0, 2, 2, 1], b: [2, 0, 2, 1] });
+});
+
+test('compact: result is always overlap-free', () => {
+  for (let n = 0; n < 200; n++) {
+    const items = Array.from({ length: 8 }, (_, i) => W(`w${i}`, i % 3, i * 2 + (n % 3), 1 + (i % 2), 1 + ((i + n) % 3)));
+    const r = compact(resolve(items));
+    assert(isValid(r));
+  }
+});
+
+test('findSpot: preferX picks the nearest free column in the row', () => {
+  eq(findSpot([], 1, 1, 4, 0, 3), { x: 3, y: 0 });
+  eq(findSpot([W('a', 2, 0, 2, 1)], 1, 1, 4, 0, 3), { x: 1, y: 0 });
+  eq(findSpot([], 2, 1, 4, 3, 3), { x: 2, y: 3 });
+});
+
+test('sanitizeItems: only locked === true survives', () => {
+  const { items } = sanitizeItems([{ ...W('a', 0, 0, 1, 1), type: 't', locked: 'yes' }, { ...L('b', 1, 0, 1, 1), type: 't' }], 4);
+  assert(!('locked' in items[0]) && items[1].locked === true);
 });

@@ -17,7 +17,7 @@ import { initInteract } from './interact.js';
 import { h } from './ui/dom.js';
 import { toast } from './ui/toast.js';
 
-const GRID_DEFAULTS = { columns: 4, minColumns: 2, maxColumns: 10, gap: 10, rowHeight: null, maxWidth: 760 };
+const GRID_DEFAULTS = { columns: 4, wideColumns: null, minColumns: 2, maxColumns: 10, gap: 10, rowHeight: null, maxWidth: 760 };
 
 function normalizeConfig(c) {
   return {

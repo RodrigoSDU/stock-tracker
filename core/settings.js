@@ -139,6 +139,20 @@ function developerSection() {
   return details;
 }
 
+/** Square cells, or a fixed row height (useful with few columns, where squares get very tall). */
+function rowHeightControl(g) {
+  const options = [{ value: 'square', label: 'Square' }, { value: '96', label: 'Medium' }, { value: '72', label: 'Short' }];
+  if (g.rowHeight && !options.some((o) => o.value === String(g.rowHeight))) options.push({ value: String(g.rowHeight), label: `${g.rowHeight}px` });
+  const cur = prefs.get().rowHeight;
+  return segmented({
+    label: 'Row height',
+    hint: 'Square cells match the column width. Fixed rows keep widgets shorter.',
+    options,
+    value: cur ? String(cur) : 'square',
+    onChange: (v) => prefs.patch({ rowHeight: v === 'square' ? null : Number(v) }),
+  });
+}
+
 export function openSettings(config) {
   const p = prefs.get();
   const g = config.grid;
@@ -168,7 +182,9 @@ export function openSettings(config) {
         value: p.columns, min: g.minColumns, max: g.maxColumns,
         onChange: (n) => setColumns(n, { min: g.minColumns, max: g.maxColumns }),
       }),
-      toggle({ label: 'Show grid', hint: 'Always shown while editing.', checked: p.showGrid, onChange: (v) => prefs.patch({ showGrid: v }) })),
+      rowHeightControl(g),
+      toggle({ label: 'Show grid', hint: 'Always shown while editing.', checked: p.showGrid, onChange: (v) => prefs.patch({ showGrid: v }) }),
+      toggle({ label: 'Wiggle while editing', hint: 'Off: widgets nudge once when editing starts.', checked: p.wiggle, onChange: (v) => prefs.patch({ wiggle: v }) })),
 
     config.settings?.length ? section('App', ...config.settings.map(appSettingControl)) : null,
 

@@ -224,6 +224,114 @@ async function main() {
   check('charts have a data table for screen readers', s.el.querySelectorAll('table tr').length === 4);
   s.destroy(); d.destroy(); r.destroy(); box.remove();
 
+  // ═══ Phase C ═══
+  const btnByText = (root, text) => [...root.querySelectorAll('button')].find((b) => b.textContent.trim() === text);
+  const live = () => [...doc.querySelectorAll('.sr-only[aria-live]')].map((e) => e.textContent).join(' ');
+  const tapEl = async (el) => { const [tx, ty] = center(el); ev(el, 'pointerdown', tx, ty); ev(win, 'pointerup', tx, ty); await sleep(350); };
+
+  // ── Keyboard shortcut E enters edit mode; tidy replaces the grid button ──
+  doc.body.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'e', bubbles: true }));
+  await sleep(100);
+  check('E toggles edit mode', editing());
+  check('tidy button shows in edit mode', !$('[data-id="tidy"]').hidden);
+  check('entering edit mode is announced', /Editing layout/.test(live()), live());
+
+  // ── Tap a widget → options sheet with Duplicate / Lock ──
+  const before2 = saved().length;
+  await tapEl($('[data-id="c1"]'));
+  const opts = $('.sheet');
+  check('tapping a widget in edit mode opens its options', !!opts && !!btnByText(opts, 'Duplicate') && !!btnByText(opts, 'Lock'));
+  check('the page behind a sheet is inert', $('#app-header').inert === true && $('.canvas-wrap').inert === true);
+  btnByText(opts, 'Duplicate').click();
+  await sleep(500);
+  const copy = saved().find((w) => w.id !== 'c1' && w.type === 'counter' && w.props.label === byId('c1').props.label);
+  check('duplicate adds a copy with the same props', saved().length === before2 + 1 && !!copy && copy.props.count === byId('c1').props.count);
+  check('closing the sheet restores the page', $('#app-header').inert === false);
+  check('duplicate is announced', /duplicated/.test(live()), live());
+
+  // ── Lock ──
+  await tapEl($('[data-id="c1"]'));
+  btnByText($('.sheet'), 'Lock').click();
+  await sleep(450);
+  check('lock saves locked: true', byId('c1').locked === true);
+  check('locked widget shows its lock badge', $('[data-id="c1"]').classList.contains('is-locked'));
+  const c1Before = { ...byId('c1') };
+  [x, y] = center($('[data-id="c1"]'));
+  ev($('[data-id="c1"] .widget-shield'), 'pointerdown', x, y);
+  await sleep(300);
+  check('a locked widget cannot be picked up', !doc.body.classList.contains('is-dragging'));
+  ev(win, 'pointerup', x, y);
+  await sleep(300);
+  if ($('.sheet')) { win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(350); }
+  $('[data-id="c1"]').focus();
+  $('[data-id="c1"]').dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+  $('[data-id="c1"]').dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Delete', bubbles: true }));
+  await sleep(450);
+  check('locked widget ignores keyboard move and delete', !$('.sheet') && byId('c1')?.x === c1Before.x && byId('c1')?.y === c1Before.y);
+
+  // Dropping another widget onto the locked one doesn't push it
+  app.widgets.place(copy.id, { x: c1Before.x, y: c1Before.y });
+  await sleep(400);
+  check('other widgets flow around a locked one', byId('c1').y === c1Before.y && noOverlaps(saved()));
+  app.widgets.lock('c1', false);
+  await sleep(450);
+  check('unlock clears the flag', !('locked' in byId('c1')));
+
+  // ── Keyboard move is announced ──
+  const k1 = $('[data-id="k1"]');
+  k1.focus();
+  k1.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+  await sleep(200);
+  check('keyboard moves are announced', /moved to row \d+, column \d+/.test(live()), live());
+
+  // ── Tidy up ──
+  app.widgets.place(copy.id, { y: 40 });
+  await sleep(100);
+  $('[data-id="tidy"]').click();
+  await sleep(450);
+  check('tidy up closes the gaps', byId(copy.id).y < 40 && noOverlaps(saved()));
+
+  // ── Right-click menu ──
+  [x, y] = center($('[data-id="k1"]'));
+  $('[data-id="k1"] .widget-shield').dispatchEvent(new win.PointerEvent('contextmenu', { bubbles: true, cancelable: true, pointerType: 'mouse', button: 2, clientX: x, clientY: y }));
+  await sleep(100);
+  check('right-click opens the widget menu', !!$('.menu') && $('.menu').querySelectorAll('[role="menuitem"]').length >= 5, `menu=${!!$('.menu')} items=${$('.menu')?.querySelectorAll('[role="menuitem"]').length} edit=${editing()}`);
+  win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await sleep(50);
+  check('Escape closes the menu', !$('.menu'));
+
+  $('.edit-btn').click();
+  await sleep(100);
+
+  // ── Row height ──
+  $('[aria-label="Settings"]').click();
+  await sleep(350);
+  btnByText($('.sheet'), 'Short').click();
+  await sleep(200);
+  const kh = byId('k1').h;
+  check('row height setting applies', parseFloat($('[data-id="k1"]').style.height) === kh * 82 - 10, $('[data-id="k1"]').style.height);
+  btnByText($('.sheet'), 'Square').click();
+  win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await sleep(400);
+
+  // ── New widget goes near the last tap ──
+  const m = { pitch: ($('#canvas').clientWidth - 10) / 2 };
+  const lowRow = Math.max(...saved().map((w) => w.y + w.h)) + 1;
+  await sleep(400); // let the canvas height transition finish so the page can scroll that far
+  win.scrollTo(0, $('#canvas').offsetTop + 10 + lowRow * m.pitch - 200);
+  await sleep(50);
+  const cr2 = $('#canvas').getBoundingClientRect();
+  const tx = cr2.left + 10 + 1 * m.pitch + m.pitch / 2, ty = cr2.top + 10 + lowRow * m.pitch + m.pitch / 2;
+  ev($('#canvas'), 'pointerdown', tx, ty);
+  ev(win, 'pointerup', tx, ty);
+  $('[aria-label="Add widget"]').click();
+  await sleep(350);
+  const counterCard = [...doc.querySelectorAll('.picker-card')].find((c) => /Counter/.test(c.textContent));
+  /** @type {HTMLElement} */ (counterCard).click();
+  await sleep(450);
+  const added = saved().at(-1);
+  check('a new widget goes where you last tapped', added.x === 1 && added.y === lowRow, `${JSON.stringify(added)} lowRow=${lowRow} scrollY=${win.scrollY} ty=${ty} ih=${win.innerHeight}`);
+
   check('no errors or security-policy violations', errors.length === 0, errors.join(' | '));
 
   // ── First launch seeds defaultLayout ──

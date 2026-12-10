@@ -5,7 +5,7 @@
 
 import { layout, prefs, ui } from './state.js';
 import { registerWidget, getWidgetType, listWidgetTypes } from './registry.js';
-import { addWidget, removeWidget, updateProps, getWidget, placeWidget } from './layout.js';
+import { addWidget, removeWidget, updateProps, getWidget, placeWidget, duplicateWidget, setLocked, tidyLayout } from './layout.js';
 import { scoped } from './storage.js';
 import { setEditMode } from './interact.js';
 import { setAppSetting } from './settings.js';
@@ -16,6 +16,8 @@ import { confirmDialog } from './ui/confirm.js';
 import { toast } from './ui/toast.js';
 import * as form from './ui/form.js';
 import * as charts from './ui/charts.js';
+import { openMenu } from './ui/menu.js';
+import { announce } from './ui/announce.js';
 import { setSubtitle, setBadge } from './header.js';
 import { refreshAll, openExpanded } from './canvas.js';
 import { every } from './time.js';
@@ -41,6 +43,9 @@ export function createApi(config) {
       get: getWidget,
       update: updateProps,            // update(id, propsPatch)
       place: placeWidget,             // place(id, { x, y, w, h })
+      duplicate: duplicateWidget,     // duplicate(id) → the copy
+      lock: setLocked,                // lock(id, true | false)
+      tidy: tidyLayout,               // close the gaps; returns how many moved
       expand: openExpanded,           // open a widget's full-screen view
       refreshAll,                     // run every widget's refresh() hook
     },
@@ -70,6 +75,6 @@ export function createApi(config) {
     setAppSetting,
     setEditMode,
 
-    ui: { h, loadCSS, icon, registerIcon, openSheet, confirm: confirmDialog, toast, form, charts },
+    ui: { h, loadCSS, icon, registerIcon, openSheet, confirm: confirmDialog, toast, form, charts, menu: openMenu, announce },
   };
 }

@@ -25,6 +25,11 @@ const ICONS = {
   refresh:  [['path', { d: 'M20 4v6h-6' }], ['path', { d: 'M19.5 10A8 8 0 1 0 20 14' }]],
   expand:   [['path', { d: 'M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7' }]],
   back:     [['path', { d: 'M15 5l-7 7 7 7' }]],
+  copy:     [['rect', { x: 8.5, y: 8.5, width: 12, height: 12, rx: 2.5 }], ['path', { d: 'M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5' }]],
+  lock:     [['rect', { x: 4.5, y: 10.5, width: 15, height: 10, rx: 2.5 }], ['path', { d: 'M8 10.5V7.5a4 4 0 0 1 8 0v3' }]],
+  unlock:   [['rect', { x: 4.5, y: 10.5, width: 15, height: 10, rx: 2.5 }], ['path', { d: 'M8 10.5V7.5a4 4 0 0 1 7.75-1.4' }]],
+  more:     [['circle', { cx: 5.5, cy: 12, r: 1.4 }], ['circle', { cx: 12, cy: 12, r: 1.4 }], ['circle', { cx: 18.5, cy: 12, r: 1.4 }]],
+  tidy:     [['path', { d: 'M4 4h16' }], ['path', { d: 'M12 20V9M7.5 13.5L12 9l4.5 4.5' }]],
 };
 
 export function registerIcon(name, shapes) {

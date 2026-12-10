@@ -58,9 +58,40 @@ body.edit-mode .widget-btn, body.edit-mode .widget-resize { display: flex; }
 }
 
 body.edit-mode .widget { border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
-body.edit-mode:not(.is-dragging) .widget { animation: widget-wiggle 0.5s ease-in-out infinite alternate; }
-body.edit-mode .widget:nth-child(2n) { animation-delay: -0.25s; }
+body.edit-mode .widget:not(.is-locked):hover { box-shadow: var(--shadow); }
+
+/* Calm by default: one short nudge when edit mode starts (no constant animation, saves battery).
+   Settings → "Wiggle while editing" turns the classic continuous wiggle back on. */
+body.edit-enter:not(.wiggle) .widget:not(.is-locked) { animation: widget-nudge 0.5s ease-in-out; }
+body.edit-enter:not(.wiggle) .widget:nth-child(2n) { animation-delay: 60ms; }
+@keyframes widget-nudge {
+  0%, 100% { rotate: 0deg; }
+  25% { rotate: -0.8deg; }
+  75% { rotate: 0.8deg; }
+}
+body.edit-mode.wiggle:not(.is-dragging) .widget:not(.is-locked) { animation: widget-wiggle 0.5s ease-in-out infinite alternate; }
+body.edit-mode.wiggle .widget:nth-child(2n) { animation-delay: -0.25s; }
 @keyframes widget-wiggle { from { rotate: -0.35deg; } to { rotate: 0.35deg; } }
+
+/* Locked widgets: no delete/resize, a lock badge, and a little shake if you try to move one */
+.widget-lock { display: none; }
+body.edit-mode .widget.is-locked .widget-del,
+body.edit-mode .widget.is-locked .widget-resize { display: none; }
+body.edit-mode .widget.is-locked .widget-lock {
+  display: flex; align-items: center; justify-content: center;
+  position: absolute; top: -9px; left: -9px; z-index: 4;
+  width: 26px; height: 26px; border-radius: 50%;
+  background: var(--surface-hi); color: var(--muted); border: 2px solid var(--bg);
+  box-shadow: var(--shadow);
+}
+body.edit-mode .widget.is-locked { border-style: solid; border-color: var(--border); }
+body.edit-mode .widget.is-locked .widget-shield { cursor: not-allowed; }
+.widget.nudge-locked { animation: widget-shake 0.35s ease-in-out !important; }
+@keyframes widget-shake {
+  0%, 100% { translate: 0; }
+  25% { translate: -4px 0; }
+  75% { translate: 4px 0; }
+}
 
 .widget.dragging {
   z-index: 20;

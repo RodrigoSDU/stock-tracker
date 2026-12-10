@@ -5,23 +5,22 @@
  *
  * Pixel geometry (pad = gap):
  *   pitchX = (canvasWidth - gap) / columns        one column + one gap
- *   pitchY = pitchX (square cells) or rowHeight + gap
+ *   pitchY = pitchX (square cells) or prefs.rowHeight + gap
  *   left   = pad + x * pitchX     width  = w * pitchX - gap
  *   top    = pad + y * pitchY     height = h * pitchY - gap
  */
 
 import { layout, prefs, ui } from './state.js';
 import { getWidgetType } from './registry.js';
-import { updateProps, removeWidget } from './layout.js';
+import { updateProps } from './layout.js';
+import { requestDelete, openWidgetOptions } from './actions.js';
 import { scoped } from './storage.js';
 import { bottom } from './grid.js';
 import { every as everyShared } from './time.js';
 import { h, clear } from './ui/dom.js';
 import { icon } from './ui/icons.js';
 import { openSheet } from './ui/sheet.js';
-import { confirmDialog } from './ui/confirm.js';
 import { toast } from './ui/toast.js';
-import { button } from './ui/form.js';
 
 let config;
 let canvasEl;
@@ -30,6 +29,8 @@ let emptyEl;
 let metrics = null;
 let overrideId = null;   // widget being dragged: its position is controlled by interact.js
 let observer = null;     // IntersectionObserver: which widgets are on screen
+let lastTap = null;      // { x, y, at }: last press on the canvas, in cells (new widgets go near it)
+const LAST_TAP_TTL = 5 * 60_000;
 
 /**
  * @typedef {object} Instance
@@ -62,7 +63,19 @@ export function initCanvas(cfg, el) {
     icon('widget', { size: 32, strokeWidth: 1.5 }),
     h('p', { class: 'canvas-empty-title' }, 'No widgets yet'),
     h('p', { class: 'canvas-empty-hint' }, 'Tap + to add one. Long-press a widget to rearrange.'));
-  canvasEl.append(previewEl, emptyEl);
+  // Screen-reader hint for widgets in edit mode (referenced by aria-describedby).
+  const hint = h('p', { id: 'widget-kbd-hint', class: 'sr-only' },
+    'Arrow keys move. Shift and arrow keys resize. Enter opens options. D duplicates, L locks, Delete removes.');
+  canvasEl.append(previewEl, emptyEl, hint);
+
+  // Remember where the user last pressed, so "Add widget" can put the new one there.
+  canvasEl.addEventListener('pointerdown', (e) => {
+    if (!metrics) return;
+    const r = canvasEl.getBoundingClientRect();
+    const x = Math.floor((e.clientX - r.left - metrics.pad) / metrics.pitchX);
+    const y = Math.floor((e.clientY - r.top - metrics.pad) / metrics.pitchY);
+    lastTap = { x: Math.min(Math.max(x, 0), metrics.cols - 1), y: Math.max(0, y), at: Date.now() };
+  }, true);
 
   observer = new IntersectionObserver((entries) => {
     for (const entry of entries) {
@@ -78,13 +91,20 @@ export function initCanvas(cfg, el) {
 
   layout.subscribe((s) => sync(s.widgets));
   prefs.subscribe((p, prev) => {
-    if (p.columns !== prev.columns) { measure(); positionAll(layout.get().widgets); }
+    if (p.columns !== prev.columns || p.rowHeight !== prev.rowHeight) {
+      lastTap = null;
+      measure();
+      positionAll(layout.get().widgets);
+      if (p.rowHeight !== prev.rowHeight) {
+        for (const inst of instances.values()) safe(() => inst.hooks?.resize?.(sizeOf(inst.item)), inst);
+      }
+    }
     if (p.showGrid !== prev.showGrid) updateGridVisibility();
   });
   ui.subscribe((s, prev) => {
     if (s.editMode !== prev.editMode) {
       updateGridVisibility();
-      for (const inst of instances.values()) inst.el.tabIndex = s.editMode ? 0 : -1;
+      for (const inst of instances.values()) setEditAttrs(inst, s.editMode);
     }
   });
 
@@ -122,7 +142,8 @@ function measure() {
   const gap = config.grid.gap;
   const width = canvasEl.clientWidth;
   const pitchX = (width - gap) / cols;
-  const pitchY = config.grid.rowHeight ? config.grid.rowHeight + gap : pitchX;
+  const rowHeight = prefs.get().rowHeight;
+  const pitchY = rowHeight ? rowHeight + gap : pitchX;
   metrics = { cols, gap, pad: gap, width, pitchX, pitchY };
   drawGrid();
 }
@@ -177,6 +198,22 @@ export function rowAtViewportTop() {
   return Math.max(0, Math.floor((top - metrics.pad) / metrics.pitchY));
 }
 
+/**
+ * Where a new widget should go: near the last spot the user pressed on the
+ * canvas if that was recent and is still on screen, else the top of the view.
+ * @returns {{ nearY: number, nearX: number | null }}
+ */
+export function placementHint() {
+  const top = rowAtViewportTop();
+  if (lastTap && Date.now() - lastTap.at < LAST_TAP_TTL) {
+    const r = canvasEl.getBoundingClientRect();
+    const tapTop = r.top + metrics.pad + lastTap.y * metrics.pitchY;
+    const header = document.getElementById('app-header')?.getBoundingClientRect().bottom || 0;
+    if (tapTop >= header - metrics.pitchY / 2 && tapTop < innerHeight) return { nearY: lastTap.y, nearX: lastTap.x };
+  }
+  return { nearY: top, nearX: null };
+}
+
 export function setOverride(id) { overrideId = id; }
 
 export function showPreview(item) {
@@ -219,6 +256,7 @@ function sync(items) {
     }
     const prev = inst.item;
     inst.item = item;
+    if (prev.locked !== item.locked) setLockState(inst);
     if (prev.type !== item.type) { remount(inst); continue; }
     if (prev.props !== item.props) {
       // A silent update came from that view itself, which is already up to date.
@@ -246,20 +284,20 @@ function create(item) {
   const el = h('div', {
     class: ['widget', def ? `widget--${item.type}` : 'widget--unknown', def?.fullWidth && 'widget--full'],
     dataset: { id: item.id, type: item.type },
-    tabindex: ui.get().editMode ? '0' : '-1',
     'aria-label': name,
   },
   body,
   h('div', { class: 'widget-shield' }),
   h('button', {
-    class: 'widget-btn widget-del', type: 'button', 'aria-label': `Delete ${name}`,
+    class: 'widget-btn widget-del', type: 'button', 'aria-label': `Delete ${name}`, title: 'Delete',
     onClick: () => requestDelete(item.id),
   }, icon('close', { size: 14, strokeWidth: 2.5 })),
-  def?.settings && h('button', {
-    class: 'widget-btn widget-cfg', type: 'button', 'aria-label': `${name} settings`,
-    onClick: () => openWidgetSettings(item.id),
-  }, icon('settings', { size: 14, strokeWidth: 2.5 })),
-  def?.resizable && h('div', { class: 'widget-resize', 'aria-hidden': 'true' }));
+  h('span', { class: 'widget-lock', title: 'Locked', 'aria-hidden': 'true' }, icon('lock', { size: 12, strokeWidth: 2.5 })),
+  h('button', {
+    class: 'widget-btn widget-cfg', type: 'button', 'aria-label': `${name} options`, title: def?.settings ? 'Settings' : 'Options',
+    onClick: () => openWidgetOptions(item.id),
+  }, icon(def?.settings ? 'settings' : 'more', { size: 14, strokeWidth: 2.5 })),
+  def?.resizable && h('div', { class: 'widget-resize', 'aria-hidden': 'true', title: 'Drag to resize' }));
 
   /** @type {Instance} */
   const inst = {
@@ -268,6 +306,8 @@ function create(item) {
     silentFrom: null, expanded: null,
   };
   instances.set(item.id, inst);
+  setEditAttrs(inst, ui.get().editMode);
+  setLockState(inst);
   place(el, item);
   canvasEl.append(el);
   mount(inst);
@@ -314,6 +354,28 @@ function destroy(inst) {
   observer.unobserve(inst.el);
   inst.el.remove();
   instances.delete(inst.item.id);
+}
+
+/** In edit mode a widget is a focusable, keyboard-movable item; otherwise its content is. */
+function setEditAttrs(inst, editing) {
+  const el = inst.el;
+  el.tabIndex = editing ? 0 : -1;
+  if (editing) {
+    el.setAttribute('role', 'group');
+    el.setAttribute('aria-roledescription', 'widget');
+    el.setAttribute('aria-describedby', 'widget-kbd-hint');
+  } else {
+    el.removeAttribute('role');
+    el.removeAttribute('aria-roledescription');
+    el.removeAttribute('aria-describedby');
+  }
+}
+
+function setLockState(inst) {
+  const locked = inst.item.locked === true;
+  inst.el.classList.toggle('is-locked', locked);
+  const name = inst.def?.name || inst.item.type;
+  inst.el.setAttribute('aria-label', locked ? `${name} (locked)` : name);
 }
 
 function safe(fn, inst) {
@@ -440,33 +502,6 @@ export function openExpanded(id) {
 }
 
 /* ── Widget actions ────────────────────────────────────────────────────── */
-
-export async function requestDelete(id) {
-  const inst = instances.get(id);
-  if (!inst) return;
-  const ok = await confirmDialog({
-    title: 'Delete widget?',
-    message: `“${inst.def?.name || inst.item.type}” and its data will be removed.`,
-    confirmText: 'Delete',
-    danger: true,
-  });
-  if (ok) removeWidget(id);
-}
-
-export function openWidgetSettings(id) {
-  const inst = instances.get(id);
-  if (!inst?.def?.settings) return;
-  let content;
-  try { content = inst.def.settings(inst.ctx); } catch (err) { console.error(err); toast('Could not open settings', { type: 'error' }); return; }
-  const sheet = openSheet({
-    title: `${inst.def.name} settings`,
-    content,
-    actions: [
-      button({ label: 'Delete', iconName: 'trash', variant: 'danger', onClick: () => { sheet.close(); requestDelete(id); } }),
-      button({ label: 'Done', variant: 'primary', onClick: () => sheet.close() }),
-    ],
-  });
-}
 
 /** Scroll a widget into view and highlight it briefly. */
 export function reveal(id) {
