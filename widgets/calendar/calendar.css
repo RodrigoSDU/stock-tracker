@@ -2,6 +2,11 @@
 
 .cal { height: 100%; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
 
+.cal-label {
+  flex-shrink: 0; padding: 0 4px; line-height: 1.2;
+  font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 .cal-head { display: flex; align-items: center; gap: 2px; min-height: 26px; }
 .cal-title {
   flex: 1; min-width: 0; padding: 2px 4px; text-align: left;
@@ -49,7 +54,9 @@
 .cal--week .cal-day { font-size: 0.85rem; min-height: 30px; }
 
 /* Today card (1 column) */
-.cal--day { padding: 4px; }
+.cal--day { padding: 4px; gap: 0; }
+.cal--day .cal-label { padding: 2px 2px 0; text-align: center; font-size: 0.6rem; }
+.cal--day .cal-today-card { min-height: 0; flex: 1; }
 .cal-today-card {
   height: 100%; width: 100%; padding: 0;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
@@ -62,6 +69,7 @@
 
 /* Full-screen view */
 .cal-expanded { display: flex; flex-direction: column; gap: 14px; }
+.cal-x-label { margin: 0; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); }
 .cal--big { height: auto; padding: 0; }
 .cal--big .cal-grid { grid-auto-rows: 44px; gap: 2px; }
 .cal--big .cal-day { font-size: 0.95rem; }

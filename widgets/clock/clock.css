@@ -4,12 +4,22 @@
   padding: 8px;
 }
 .clock-time {
-  font-size: clamp(1.1rem, 26cqmin, 4.5rem);
+  font-size: clamp(1.1rem, min(26cqmin, 19cqw), 4.5rem);   /* 19cqw: "03:22 PM" fits the width */
   font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; line-height: 1.05;
   white-space: nowrap;
+}
+.clock-title {
+  max-width: 100%; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .clock-date { font-size: clamp(0.7rem, 9cqmin, 1.2rem); color: var(--muted); white-space: nowrap; }
 
 @container widget (max-width: 150px) {
   .clock-time { font-size: 1.15rem; }
+}
+
+/* With a title on a 1-row tile, the time gives up a little room. */
+@container widget (max-height: 110px) {
+  .clock.has-title { gap: 0; padding: 6px 8px; }
+  .clock.has-title .clock-time { font-size: clamp(1.1rem, min(22cqmin, 19cqw), 4.5rem); }
 }

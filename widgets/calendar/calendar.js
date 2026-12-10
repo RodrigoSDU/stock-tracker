@@ -14,7 +14,7 @@
 
 import { h, loadCSS } from '../../core/ui/dom.js';
 import { icon } from '../../core/ui/icons.js';
-import { segmented, toggle, button } from '../../core/ui/form.js';
+import { segmented, toggle, button, field } from '../../core/ui/form.js';
 import {
   dayKey, fromKey, weekStart, weekdayNames, monthGrid, weekOf, shiftMonth,
   listCalendarSources, eventsByDay,
@@ -92,6 +92,7 @@ export default {
   size: { w: 2, h: 2, minW: 1, minH: 1, maxW: 6, maxH: 5 },
   resizable: true,
   defaults: () => ({
+    title: '',            // optional label above the calendar
     weekStart: 'auto',    // auto | mon | sun
     tap: 'open',          // open | mark: what tapping a day does
     hiddenSources: [],    // registerCalendarSource keys turned off for this widget
@@ -119,11 +120,12 @@ export default {
       const markMode = p.tap === 'mark';
       const mode = w >= 2 && rows >= 2 ? 'month' : rows === 1 && w >= 2 ? 'week' : 'day';
       root.className = `cal cal--${mode}`;
+      const label = p.title ? [h('div', { class: 'cal-label' }, p.title)] : [];   // replaceChildren would print null
 
       if (mode === 'day') {
         const d = new Date();
         const key = dayKey(d);
-        root.replaceChildren(h('button', {
+        root.replaceChildren(...label, h('button', {
           class: ['cal-today-card', marks.has(key) && 'is-marked'], type: 'button',
           'aria-label': `Today, ${longDate(key)}${marks.has(key) ? ', marked' : ''}`, 'aria-pressed': markMode ? String(marks.has(key)) : null,
           onClick: () => pick(key),
@@ -140,13 +142,14 @@ export default {
       const names = weekdayNames(start, 'narrow').map((n) => h('span', { class: 'cal-wd', 'aria-hidden': 'true' }, n));
 
       if (mode === 'week') {
-        root.replaceChildren(h('div', { class: 'cal-grid' }, names, dayButtons(cells, opts)));
+        root.replaceChildren(...label, h('div', { class: 'cal-grid' }, names, dayButtons(cells, opts)));
         return;
       }
 
       const isThisMonth = view.year === new Date().getFullYear() && view.month === new Date().getMonth();
       const markCount = markMode ? cells.filter((c) => c.inMonth && marks.has(c.key)).length : 0;
       root.replaceChildren(
+        ...label,
         h('div', { class: 'cal-head' },
           h('button', {
             class: 'cal-title', type: 'button', title: 'Back to today', 'aria-label': `${monthTitle(view)}${isThisMonth ? '' : '. Back to today'}`,
@@ -180,13 +183,16 @@ export default {
     openOn.delete(ctx.id);
     const sel = fromKey(selected);
     let view = { year: sel.getFullYear(), month: sel.getMonth() };
+    const label = h('h2', { class: 'cal-x-label' });
     const root = h('div', { class: 'cal cal--month cal--big' });
     const panel = h('div', { class: 'cal-panel' });
-    el.append(h('div', { class: 'cal-expanded' }, root, panel));
+    el.append(h('div', { class: 'cal-expanded' }, label, root, panel));
 
     const render = () => keepFocus(el, draw);
     const draw = () => {
       const p = ctx.props;
+      label.textContent = p.title || '';
+      label.hidden = !p.title;
       const start = weekStart(p.weekStart);
       const marks = getMarks(ctx);
       const cells = monthGrid(view.year, view.month, start);
@@ -237,6 +243,7 @@ export default {
     const p = ctx.props;
     const sources = listCalendarSources();
     return h('div', null,
+      field({ label: 'Title', value: p.title || '', placeholder: 'Optional, e.g. Workouts', onInput: (v) => ctx.update({ title: v.trim() }) }),
       segmented({
         label: 'Week starts on', value: p.weekStart,
         options: [{ value: 'auto', label: 'Auto' }, { value: 'mon', label: 'Monday' }, { value: 'sun', label: 'Sunday' }],
