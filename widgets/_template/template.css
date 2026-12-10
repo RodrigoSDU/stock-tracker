@@ -1,0 +1,67 @@
+/*
+ * Template widget styles. Prefix every class with your widget's name
+ * ("tpl-" here) so styles never leak into other widgets.
+ *
+ * Use the theme tokens from styles/tokens.css (var(--text), var(--muted),
+ * var(--accent), var(--surface-hi)…) so light and dark mode both work.
+ *
+ * .widget-body is a size container named "widget": @container widget (…)
+ * adapts the layout to the widget's size instead of the screen's.
+ */
+
+.tpl { position: relative; height: 100%; }
+
+.tpl-tap {
+  width: 100%; height: 100%; padding: 10px 14px;
+  display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 2px;
+  background: transparent; border: none; border-radius: inherit; text-align: left;
+  transition: background 120ms;
+}
+.tpl-tap:active { background: var(--accent-dim); }
+
+.tpl-title {
+  font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--accent); max-width: calc(100% - 28px);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.tpl-value { font-size: 1.7rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tpl-when { font-size: 0.74rem; color: var(--muted); }
+
+.tpl-open {
+  position: absolute; top: 6px; right: 6px;
+  width: 28px; height: 28px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  background: transparent; border: none; color: var(--muted);
+}
+.tpl-open:hover { color: var(--text); background: var(--surface-hi); }
+
+/* Tiny (1×1 on many columns): just the number, centred */
+@container widget (max-width: 90px) {
+  .tpl-tap { align-items: center; padding: 6px; }
+  .tpl-title, .tpl-when, .tpl-open { display: none; }
+  .tpl-value { font-size: 1.2rem; }
+}
+/* Short (one row on 4+ columns): tighten so title, number and time all fit */
+@container widget (max-height: 100px) {
+  .tpl-tap { padding: 6px 12px; gap: 0; }
+  .tpl-value { font-size: 1.35rem; }
+  .tpl-open { top: 3px; right: 3px; }
+}
+@container widget (max-height: 64px) {
+  .tpl-when { display: none; }
+}
+/* Tall: bigger number */
+@container widget (min-height: 160px) {
+  .tpl-value { font-size: 2.8rem; }
+}
+
+/* Expanded view */
+.tpl-expanded { display: flex; flex-direction: column; gap: 14px; }
+.tpl-summary { color: var(--muted); }
+.tpl-history { list-style: none; display: flex; flex-direction: column; }
+.tpl-history li {
+  display: flex; justify-content: space-between; gap: 12px;
+  padding: 10px 0; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums;
+}
+.tpl-ago { color: var(--muted); font-size: 0.85rem; }
+.tpl-empty { color: var(--muted); }

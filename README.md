@@ -72,7 +72,7 @@ core/               the engine (don't edit in clones)
   header.js picker.js settings.js theme.js backup.js api.js
   ui/               h() DOM builder, icons, sheet, confirm, toast, form, charts, menu, announce
 styles/             tokens.css (colours, radii…) + component styles
-widgets/            sample widgets: note, counter, clock
+widgets/            sample widgets: note, counter, clock, and _template/ (copy it to start a new one)
 app/                your app's own code (empty in the baseline)
 tests/              unit tests (browser + Node) and the end-to-end smoke test
 .github/workflows/  CI: runs the tests on every push
@@ -111,7 +111,7 @@ Merges stay clean if you **only edit `app.config.js`, `app/`, and the clone-spec
 
 ## Writing a widget
 
-A widget type is one module. `widgets/note/note.js` is the full reference.
+A widget type is one module. To start one, **copy `widgets/_template/`**: it's a small working widget (a tap counter with a history) that uses every part of the contract, with the optional parts marked so you can delete what you don't need. Its header lists the copy-and-rename steps. `widgets/note/note.js` is a second, real-world reference.
 
 ```js
 // app/widgets/price/price.js

@@ -332,6 +332,28 @@ async function main() {
   const added = saved().at(-1);
   check('a new widget goes where you last tapped', added.x === 1 && added.y === lowRow, `${JSON.stringify(added)} lowRow=${lowRow} scrollY=${win.scrollY} ty=${ty} ih=${win.innerHeight}`);
 
+  // ═══ Phase D ═══
+
+  // ── Template widget: props, storage, expanded view, settings ──
+  const tpl = app.widgets.add('template');
+  await sleep(450);
+  const tplEl = $(`[data-id="${tpl.id}"]`);
+  check('template widget renders', !!tplEl?.querySelector('.tpl-value') && tplEl.querySelector('.tpl-value').textContent === '0');
+  tplEl.querySelector('.tpl-tap').click();
+  tplEl.querySelector('.tpl-tap').click();
+  await sleep(450);
+  const tplHistory = JSON.parse(localStorage.getItem(`${ID}:w/${tpl.id}/history`) || 'null');
+  check('template taps update props and its own storage', byId(tpl.id).props.count === 2 && tplHistory?.data?.length === 2);
+  check('template shows the last tap time', /just now/.test(tplEl.querySelector('.tpl-when').textContent));
+  tplEl.querySelector('.tpl-open').click();
+  await sleep(350);
+  check('template expanded view lists the history', $('.sheet-expanded')?.querySelectorAll('.tpl-history li').length === 2);
+  btnByText($('.sheet-expanded'), 'Clear history').click();
+  await sleep(450);
+  check('clearing from the expanded view resets the tile', tplEl.querySelector('.tpl-value').textContent === '0' && !localStorage.getItem(`${ID}:w/${tpl.id}/history`));
+  win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await sleep(400);
+
   check('no errors or security-policy violations', errors.length === 0, errors.join(' | '));
 
   // ── First launch seeds defaultLayout ──
