@@ -370,7 +370,7 @@ async function main() {
   const hdEl = /** @type {HTMLElement} */ ($(`[data-id="${hd.id}"]`));
   const hdCols = app.state.prefs.get().columns;
   check('heading spans every column', byId(hd.id).x === 0 && byId(hd.id).w === hdCols, `w=${byId(hd.id).w} of ${hdCols}`);
-  check('heading renders an h2 with the default title', hdEl.querySelector('h2.hd-title')?.textContent === 'Section' && hdEl.querySelector('.hd-subtitle').hasAttribute('hidden'));
+  check('heading renders an h3 (size H2) with the default title', hdEl.querySelector('h3.hd-title')?.textContent === 'Section' && hdEl.querySelector('.hd-subtitle').hasAttribute('hidden'));
   check('heading has no card outside edit mode', win.getComputedStyle(hdEl).backgroundColor === 'rgba(0, 0, 0, 0)');
   /** @type {HTMLElement} */ (hdEl.querySelector('.widget-cfg')).click();
   await sleep(350);
@@ -378,7 +378,14 @@ async function main() {
   hdInputs[0].value = 'Bills'; hdInputs[0].dispatchEvent(new win.Event('input', { bubbles: true }));
   hdInputs[1].value = 'Due this month'; hdInputs[1].dispatchEvent(new win.Event('input', { bubbles: true }));
   btnByText($('.sheet'), 'Center').click();
+  btnByText($('.sheet'), 'H1').click();
+  btnByText($('.sheet'), 'Top').click();
+  btnByText($('.sheet'), 'Accent').click();
   await sleep(450);
+  const hdRoot = hdEl.querySelector('.hd');
+  check('heading size, vertical position and color apply',
+    !!hdEl.querySelector('h2.hd-title') && ['hd--l1', 'hd--v-top', 'hd--c-accent'].every((c) => hdRoot.classList.contains(c))
+    && byId(hd.id).props.level === 1 && byId(hd.id).props.valign === 'top', hdRoot.className);
   check('heading settings update title, subtitle and alignment',
     hdEl.querySelector('.hd-title').textContent === 'Bills' && hdEl.querySelector('.hd-subtitle').textContent === 'Due this month'
     && hdEl.querySelector('.hd').classList.contains('hd--center') && byId(hd.id).props.title === 'Bills');

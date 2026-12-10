@@ -6,17 +6,21 @@
 body:not(.edit-mode) .widget--heading { background: transparent; border-color: transparent; box-shadow: none; }
 body.edit-mode .widget--heading { background: color-mix(in srgb, var(--surface) 55%, transparent); }
 
-/* Text sits at the bottom of the row, close to the widgets it introduces. */
 .hd {
-  height: 100%; padding: 0 4px 6px;
-  display: flex; flex-direction: column; justify-content: flex-end;
+  height: 100%; padding: 6px 4px;
+  display: flex; flex-direction: column;
 }
+/* Vertical position. Bottom (default) sits close to the widgets it introduces. */
+.hd--v-top { justify-content: flex-start; }
+.hd--v-middle { justify-content: center; }
+.hd--v-bottom { justify-content: flex-end; }
+
 .hd--line .hd-line { display: block; }
 .hd-line { display: none; height: 1px; margin-top: 6px; background: var(--border); flex-shrink: 0; }
 
 .hd-text { min-width: 0; }
 .hd-title {
-  margin: 0; font-size: 1.15rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em;
+  margin: 0; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .hd-subtitle {
@@ -24,7 +28,26 @@ body.edit-mode .widget--heading { background: color-mix(in srgb, var(--surface) 
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
+/* Sizes */
+.hd--l1 .hd-title { font-size: 1.55rem; letter-spacing: -0.02em; }
+.hd--l2 .hd-title { font-size: 1.15rem; }
+.hd--l3 .hd-title { font-size: 0.95rem; }
+.hd--l1 .hd-subtitle { font-size: 0.9rem; }
+
+/* Horizontal alignment */
 .hd--center { text-align: center; }
+.hd--right { text-align: right; }
+
+/* Color (the subtitle stays muted) */
+.hd--c-muted .hd-title { color: var(--muted); }
+.hd--c-accent .hd-title { color: var(--accent); }
+.hd--c-accent.hd--line .hd-line { background: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+
+/* Uppercase label style: smaller, spaced capitals */
+.hd--caps .hd-title { text-transform: uppercase; letter-spacing: 0.07em; }
+.hd--caps.hd--l1 .hd-title { font-size: 1.15rem; }
+.hd--caps.hd--l2 .hd-title { font-size: 0.85rem; }
+.hd--caps.hd--l3 .hd-title { font-size: 0.72rem; }
 
 /* Edit mode: leave room for the corner buttons, and show an empty heading. */
 body.edit-mode .hd { padding-left: 14px; padding-right: 14px; }
@@ -33,16 +56,11 @@ body.edit-mode .hd--empty::after {
   font-size: 0.8rem; color: var(--muted);
 }
 
-/* Short rows (many columns on a phone): just the title. */
+/* Short rows (many columns on a phone): just the title, capped in size. */
 @container widget (max-height: 48px) {
-  .hd { padding-bottom: 3px; }
-  .hd-title { font-size: 0.95rem; }
+  .hd { padding-top: 2px; padding-bottom: 3px; }
+  .hd--l1 .hd-title { font-size: 1.05rem; }
+  .hd--l2:not(.hd--caps) .hd-title { font-size: 0.95rem; }
   .hd-subtitle { display: none; }
   .hd-line { margin-top: 3px; }
-}
-
-/* Two tall rows: a bigger title. */
-@container widget (min-height: 150px) {
-  .hd-title { font-size: 1.5rem; }
-  .hd-subtitle { font-size: 0.9rem; }
 }
