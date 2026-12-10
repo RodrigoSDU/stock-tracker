@@ -1,3 +1,8 @@
 body { font-family: system-ui, sans-serif; background: #0f0f13; color: #e8e8f0; margin: 24px; line-height: 1.5; }
 code { color: #a99cff; }
 pre { background: #1a1a24; border: 1px solid #2e2e40; border-radius: 12px; padding: 16px; white-space: pre-wrap; font-size: 0.9rem; }
+#result { font-weight: 700; font-family: ui-monospace, monospace; }
+#result.pass { color: #4ade80; }
+#result.fail { color: #f87171; }
+.frame-wrap { margin-top: 16px; }
+a { color: #a99cff; }

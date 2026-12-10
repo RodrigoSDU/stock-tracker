@@ -88,6 +88,30 @@ export function listKeys() {
   return out;
 }
 
+/**
+ * Rough size of localStorage contents, counted in characters (≈ bytes for JSON text).
+ * `all` includes every app on this origin, because they share one quota.
+ * @returns {{ app: number, all: number, keys: { key: string, size: number }[] }}
+ */
+export function usage() {
+  let app = 0, all = 0;
+  const keys = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k) continue;
+      const size = k.length + (localStorage.getItem(k) || '').length;
+      all += size;
+      if (k.startsWith(prefix)) { app += size; keys.push({ key: k.slice(prefix.length), size }); }
+    }
+  } catch (err) { errorHandler(err); }
+  keys.sort((a, b) => b.size - a.size);
+  return { app, all, keys };
+}
+
+/** Approximate localStorage quota per origin (browsers allow ~5 MB). */
+export const STORAGE_LIMIT = 5_000_000;
+
 /** Remove every key belonging to this app (and only this app). */
 export function clearAll() {
   for (const k of listKeys()) remove(k);

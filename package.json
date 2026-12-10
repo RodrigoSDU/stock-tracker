@@ -1,0 +1,10 @@
+{
+  "name": "widget-baseline",
+  "private": true,
+  "description": "No dependencies and no build step. This file only tells Node that the .js files are ES modules, and names the dev commands.",
+  "type": "module",
+  "scripts": {
+    "test": "node tests/run.js",
+    "serve": "python -m http.server 8000"
+  }
+}

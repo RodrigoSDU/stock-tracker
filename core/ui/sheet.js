@@ -16,8 +16,11 @@ function root() {
   return document.getElementById('overlay-root') || document.body;
 }
 
+/**
+ * @param {{ title?: string, content?: any, actions?: any, onClose?: () => void, className?: string }} [opts]
+ */
 export function openSheet({ title = '', content = null, actions = null, onClose, className = '' } = {}) {
-  const returnFocus = document.activeElement;
+  const returnFocus = /** @type {HTMLElement | null} */ (document.activeElement);
   let closed = false;
 
   const closeBtn = h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Close', onClick: () => close() }, icon('close'));

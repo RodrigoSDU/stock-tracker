@@ -148,7 +148,7 @@ function onHold() {
   cancelPending();
   if (!p) return;
   // A press on a text field may have focused it (mouse) — drop that so no caret/keyboard lingers.
-  const active = document.activeElement;
+  const active = /** @type {HTMLElement | null} */ (document.activeElement);
   if (active && active !== document.body && canvas.getInstance(p.id)?.el.contains(active)) active.blur();
   if (!p.edit) setEditMode(true);
   haptic();
@@ -295,17 +295,24 @@ function endDrag(commit) {
   if (commit && result) commitLayout(result);   // re-renders and animates into place
   else canvas.positionAll(snapshot);
   if (commit) el.focus({ preventScroll: true });
-  suppressNextClick();
+  suppressClickOn(el);
 }
 
 /**
  * Touch pointers stay captured by the element first pressed, so releasing a
- * drag that began on a widget's button would "click" it. Swallow that click.
+ * drag that began on a widget's button would "click" it. Swallow that one
+ * click, but only inside the dragged widget: taps elsewhere (e.g. Done) still work.
  */
-function suppressNextClick() {
-  const stop = (e) => { e.stopPropagation(); e.preventDefault(); };
-  addEventListener('click', stop, { capture: true, once: true });
-  setTimeout(() => removeEventListener('click', stop, { capture: true }), 350);
+function suppressClickOn(widgetEl) {
+  const stop = (e) => {
+    if (!widgetEl.contains(e.target)) return;
+    e.stopPropagation();
+    e.preventDefault();
+    done();
+  };
+  const done = () => { clearTimeout(timer); removeEventListener('click', stop, { capture: true }); };
+  const timer = setTimeout(done, 350);
+  addEventListener('click', stop, { capture: true });
 }
 
 /** Scroll while the pointer is near the top or bottom edge; the canvas grows as needed. */

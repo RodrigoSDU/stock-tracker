@@ -11,11 +11,18 @@ Clone it and build a specific app on top (finance, to-do, habits…) by writing 
 ES modules don't load from `file://`, so serve the folder:
 
 ```sh
-python -m http.server 8000
+python -m http.server 8000        # or: npm run serve
 # open http://localhost:8000
 ```
 
-Tests: open <http://localhost:8000/tests/>, or run `node --experimental-default-type=module tests/run.js`.
+`package.json` has no dependencies. It only tells Node the files are ES modules and names these commands.
+
+**Tests**
+- Unit tests (grid math, storage, backups): `npm test`, or open <http://localhost:8000/tests/>.
+- Smoke test (drives the real app with simulated touches): open <http://localhost:8000/tests/smoke.html>. It uses its own `zz-test-` storage, so it's safe to run on the live site too.
+- GitHub Actions runs both on every push (`.github/workflows/test.yml`).
+
+**Editor help:** `jsconfig.json` turns on VS Code's type-checking, using the JSDoc types in `core/types.js`. Add `/** @type {import('../../core/types.js').WidgetDef} */` above a widget's `export default` to get autocomplete for the widget contract and `ctx`.
 
 ## Using the app
 
@@ -28,16 +35,22 @@ Tests: open <http://localhost:8000/tests/>, or run `node --experimental-default-
 | Delete | In edit mode, the red × | same, or Delete |
 | Leave edit mode | **Done**, or tap empty space | same, or Esc |
 | Show grid, theme, columns (2–10), export/import | Header buttons and Settings | same |
+| Storage use, protection, install | Settings → Storage | same |
 
 The layout is locked outside edit mode, so widgets can be used without moving them by accident. Dropping a widget onto another one pushes the **lower** widget down. Widgets never float up on their own, so gaps you leave stay where they are.
 
 ## Project layout
 
 ```
-index.html          app shell + Content-Security-Policy
+index.html          app shell + Content-Security-Policy (+ app-id meta, iOS title)
 app.config.js       ← the file clones edit: id, name, grid, widgets, settings, setup()
+manifest.webmanifest  name/icons for "Add to Home Screen"
+icons/              PNG app icons (iOS needs PNG)
 core/               the engine (don't edit in clones)
+  boot.js           tiny pre-paint script: applies the saved theme (no colour flash)
   main.js           startup order
+  types.js          JSDoc types for the editor (WidgetDef, WidgetCtx, AppConfig…)
+  install.js        Home Screen install prompt + persistent-storage request
   storage.js        prefixed + versioned localStorage, migrations
   store.js          tiny state containers (get / set / subscribe), debounced saving
   state.js          layout, prefs and ui stores
@@ -51,7 +64,8 @@ core/               the engine (don't edit in clones)
 styles/             tokens.css (colours, radii…) + component styles
 widgets/            sample widgets: note, counter, clock
 app/                your app's own code (empty in the baseline)
-tests/              in-browser / Node tests for grid and storage
+tests/              unit tests (browser + Node) and the end-to-end smoke test
+.github/workflows/  CI: runs the tests on every push
 ```
 
 ## Starting a new app from the baseline
@@ -70,9 +84,11 @@ git push -u origin main
 Then:
 
 1. **Change `id` in `app.config.js`.** All your Pages apps (`<you>.github.io/*`) share **one** localStorage. The `id` prefixes every key, so two apps with the same id overwrite each other's data.
-2. Set `name` and `version`, and adjust `grid` if you like.
-3. Write your widgets in `app/` (see below) and list them in `widgets`. Remove the samples you don't want.
-4. Turn on GitHub Pages: repo **Settings → Pages → Deploy from branch → main / root**.
+2. **Change the same id in `index.html`** (`<meta name="app-id">`). The app refuses to start if the two differ. Set `apple-mobile-web-app-title` there too.
+3. Set `name` and `short_name` in `manifest.webmanifest`, and replace `icons/` and `icon.svg` if you want your own icon.
+4. Set `name` and `version` in `app.config.js`, and adjust `grid` if you like.
+5. Write your widgets in `app/` (see below) and list them in `widgets`. Remove the samples you don't want.
+6. Turn on GitHub Pages: repo **Settings → Pages → Deploy from branch → main / root**.
 
 To pull in later baseline improvements:
 
@@ -81,7 +97,7 @@ git fetch upstream
 git merge upstream/main
 ```
 
-Merges stay clean if you **only edit `app.config.js` and files in `app/`**. To restyle, override the tokens from `styles/tokens.css` in your own CSS (for example `app/app.css`, loaded with `api.ui.loadCSS`) instead of editing `styles/`.
+Merges stay clean if you **only edit `app.config.js`, `app/`, and the clone-specific bits of `index.html`, `manifest.webmanifest` and `icons/`**. To restyle, override the tokens from `styles/tokens.css` in your own CSS (for example `app/app.css`, loaded with `api.ui.loadCSS`) instead of editing `styles/`.
 
 ## Writing a widget
 
@@ -136,7 +152,7 @@ Style only what's inside your widget. `.widget-body` is a CSS size container, so
 
 ### Rules that keep it secure
 
-- Build UI with `h()` or `textContent`, never `innerHTML` with data. `h()` refuses `innerHTML` outright.
+- Build UI with `h()` or `textContent`, never `innerHTML` with data. `h()` refuses `innerHTML` outright, and the page's Trusted Types policy makes the browser block any HTML string written into the page.
 - Calling an external API? Add its origin to `connect-src` in the CSP `<meta>` in `index.html`.
 - API keys go in `app.config.js → settings` with `type: 'secret'`. They stay on the device and are **never exported**. Read them with `api.getAppSetting(key)`.
 
@@ -152,3 +168,9 @@ Style only what's inside your widget. `.widget-body` is a CSS size container, so
 - Each value is saved as `{ v: version, data }`. If you change a saved shape, bump the version and add a migration (see `core/state.js`).
 - **Export** downloads every key for this app (secrets left out). **Import** checks the file, asks for confirmation, replaces the app's data and keeps this device's secrets. **Reset** deletes only this app's keys.
 - Nothing syncs between devices. Use export and import to move data.
+- The saved layout is checked on every load: broken items are dropped, positions are fitted to the grid and to each widget type's current size limits, and overlaps are removed.
+- All apps on `<you>.github.io` share one quota of about 5 MB. Settings → Storage shows this app's share and the total.
+
+### Keeping data on iPhone
+
+Safari deletes a site's localStorage after 7 days of Safari use without a visit. **Add the app to the Home Screen** (Share → Add to Home Screen): the installed app keeps its data as long as you keep opening it. The installed app has **separate storage from Safari**, so Export in Safari and Import in the installed app to move existing data. The app also asks the browser for persistent storage (Settings → Storage shows whether it was granted). There's no service worker, so the app needs a connection to open.

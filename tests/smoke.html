@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:">
+  <title>Smoke test</title>
+  <link rel="stylesheet" href="tests.css">
+  <script type="module" src="smoke.js"></script>
+</head>
+<body>
+  <h1>Smoke test</h1>
+  <p>Runs the real app in an iframe under the throwaway storage id <code>zz-test-smoke</code> and drives it with simulated touches. Your real data is never touched.</p>
+  <p id="result">SMOKE: RUNNING</p>
+  <pre id="out"></pre>
+  <div class="frame-wrap"></div>
+</body>
+</html>

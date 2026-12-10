@@ -35,6 +35,8 @@ addEventListener('visibilitychange', () => { if (document.visibilityState === 'h
 /**
  * A store saved to storage under `key`, with writes debounced by `delay` ms.
  * With `merge: true` the saved object is merged over `defaults`, so new settings added later get default values.
+ * @param {string} key @param {any} defaults
+ * @param {{ version?: number, migrations?: Record<number, (d: any) => any>, delay?: number, merge?: boolean }} [opts]
  */
 export function createPersistedStore(key, defaults, { version = 1, migrations, delay = 250, merge = false } = {}) {
   const saved = read(key, defaults, { version, migrations });

@@ -8,6 +8,7 @@ import { field, button } from '../../core/ui/form.js';
 
 loadCSS(new URL('./counter.css', import.meta.url));
 
+/** @type {import('../../core/types.js').WidgetDef} */
 export default {
   type: 'counter',
   name: 'Counter',

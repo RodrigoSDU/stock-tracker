@@ -28,13 +28,18 @@ export function registerIcon(name, shapes) {
   ICONS[name] = shapes;
 }
 
+/**
+ * @param {string} name
+ * @param {{ size?: number, strokeWidth?: number, label?: string }} [opts]
+ * @returns {SVGSVGElement}
+ */
 export function icon(name, { size = 20, strokeWidth = 2, label } = {}) {
   const svg = document.createElementNS(SVG_NS, 'svg');
   const attrs = {
     width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
     'stroke-width': strokeWidth, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', class: 'icon',
   };
-  for (const [k, v] of Object.entries(attrs)) svg.setAttribute(k, v);
+  for (const [k, v] of Object.entries(attrs)) svg.setAttribute(k, String(v));
   if (label) { svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', label); }
   else svg.setAttribute('aria-hidden', 'true');
 

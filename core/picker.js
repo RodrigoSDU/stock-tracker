@@ -8,6 +8,7 @@ import { rowAtViewportTop, reveal } from './canvas.js';
 import { h } from './ui/dom.js';
 import { icon } from './ui/icons.js';
 import { openSheet } from './ui/sheet.js';
+import { requestPersistence } from './install.js';
 
 export function openWidgetPicker() {
   const types = listWidgetTypes();
@@ -16,6 +17,7 @@ export function openWidgetPicker() {
     sheet.close();
     const item = addWidget(type, { nearY: rowAtViewportTop() });
     requestAnimationFrame(() => reveal(item.id));
+    requestPersistence(); // first real data: a good moment to ask (Firefox shows a prompt)
   };
 
   const content = types.length

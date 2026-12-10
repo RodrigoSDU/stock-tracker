@@ -17,6 +17,11 @@
  *  data. Two apps with the same `id` WILL clobber each other.
  *  Use lowercase letters, digits, "-" or "_" only.
  *
+ *  When you change `id`, also change in index.html:
+ *    • <meta name="app-id">: must equal `id` (the app refuses to start otherwise)
+ *    • <meta name="apple-mobile-web-app-title">: the iOS Home Screen label
+ *  …and `name` / `short_name` in manifest.webmanifest (and the icons/ if you like).
+ *
  *  Other rules for clones (so you can keep merging baseline updates):
  *    • Don't edit files in core/ or styles/. Add your own code in app/.
  *    • Register your own widgets in `widgets` below.
@@ -27,6 +32,7 @@ import note from './widgets/note/note.js';
 import counter from './widgets/counter/counter.js';
 import clock from './widgets/clock/clock.js';
 
+/** @type {import('./core/types.js').AppConfig} */
 export default {
   /** Storage prefix. MUST be unique per app on the same origin (see above). */
   id: 'baseline',

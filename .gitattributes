@@ -1,0 +1,6 @@
+# Always store and check out text files with LF line endings (same on Windows, macOS, Linux).
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary

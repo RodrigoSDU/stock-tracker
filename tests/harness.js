@@ -1,6 +1,6 @@
 /*
  * Minimal test harness. Works in the browser (tests/index.html) and in Node:
- *   node --experimental-default-type=module tests/run.js
+ *   npm test   (or: node tests/run.js)
  */
 
 // In Node there is no localStorage: use an in-memory one.

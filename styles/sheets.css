@@ -129,3 +129,25 @@
 .picker-name { font-weight: 600; }
 .picker-desc { font-size: 0.8rem; color: var(--muted); }
 .picker-size { font-size: 0.74rem; color: var(--muted); font-family: var(--mono); margin-top: 4px; }
+
+/* ── Settings: storage, install, developer ── */
+
+.storage-usage { display: flex; flex-direction: column; gap: 8px; padding: 4px 0 10px; }
+.storage-numbers { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 0.95rem; font-weight: 500; }
+.meter { height: 8px; border-radius: var(--r-pill); background: var(--bg); border: 1px solid var(--border); overflow: hidden; }
+.meter-fill { height: 100%; border-radius: inherit; background: var(--accent); }
+.meter-warn .meter-fill { background: var(--orange); }
+.warn-text { color: var(--orange); }
+
+.install-hint { margin-top: 10px; padding: 12px; border-radius: var(--r-sm); background: var(--accent-dim); display: flex; flex-direction: column; gap: 6px; }
+.install-hint .form-hint { margin: 0; color: var(--text); opacity: 0.85; }
+
+.dev-section > summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; margin-bottom: 0; }
+.dev-section > summary::-webkit-details-marker { display: none; }
+.dev-section > summary::after { content: "+"; font-size: 1rem; }
+.dev-section[open] > summary { margin-bottom: 10px; }
+.dev-section[open] > summary::after { content: "−"; }
+.dev-keys { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; max-height: 220px; overflow-y: auto; }
+.dev-key { display: flex; justify-content: space-between; gap: 12px; padding: 6px 10px; border-radius: 8px; background: var(--bg); }
+.dev-key code { font-family: var(--mono); font-size: 0.8rem; overflow-wrap: anywhere; }
+.dev-key .form-hint { margin: 0; white-space: nowrap; }

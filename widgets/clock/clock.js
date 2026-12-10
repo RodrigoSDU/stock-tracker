@@ -8,6 +8,7 @@ import { toggle } from '../../core/ui/form.js';
 
 loadCSS(new URL('./clock.css', import.meta.url));
 
+/** @type {import('../../core/types.js').WidgetDef} */
 export default {
   type: 'clock',
   name: 'Clock',

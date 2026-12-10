@@ -1,5 +1,5 @@
 import { test, eq, assert } from './harness.js';
-import { overlaps, resolve, clampItem, findSpot, reflow, bottom, isValid } from '../core/grid.js';
+import { overlaps, resolve, clampItem, findSpot, reflow, bottom, isValid, sanitizeItems } from '../core/grid.js';
 
 const W = (id, x, y, w, h) => ({ id, x, y, w, h });
 const pos = (items) => Object.fromEntries(items.map((i) => [i.id, [i.x, i.y, i.w, i.h]]));
@@ -91,4 +91,39 @@ test('reflow: shrinking columns keeps everything on the grid without overlaps', 
 test('bottom', () => {
   eq(bottom([]), 0);
   eq(bottom([W('a', 0, 2, 1, 3), W('b', 0, 0, 1, 1)]), 5);
+});
+
+test('sanitizeItems: a valid layout is left alone', () => {
+  const items = [{ ...W('a', 0, 0, 2, 2), type: 'note', props: { t: 1 } }, { ...W('b', 2, 0, 1, 1), type: 'x', props: {} }];
+  const r = sanitizeItems(items, 4);
+  eq(r.changed, false);
+  eq(r.dropped, 0);
+});
+
+test('sanitizeItems: drops malformed and duplicate items', () => {
+  const raw = [
+    { id: 'ok', type: 'note', x: 0, y: 0, w: 1, h: 1, props: {} },
+    null, 'junk', [1, 2],
+    { id: 'ok', type: 'note', x: 1, y: 0, w: 1, h: 1, props: {} },   // duplicate id
+    { id: '', type: 'note', x: 0, y: 0, w: 1, h: 1 },                 // empty id
+    { id: 'notype', x: 0, y: 0, w: 1, h: 1 },
+    { id: 'nan', type: 'note', x: 'a', y: 0, w: 1, h: 1 },
+    { id: 'inf', type: 'note', x: 0, y: Infinity, w: 1, h: 1 },
+  ];
+  const r = sanitizeItems(raw, 4);
+  eq(r.items.map((i) => i.id), ['ok']);
+  eq(r.dropped, raw.length - 1);
+  assert(r.changed);
+});
+
+test('sanitizeItems: rounds, clamps to grid and limits, fixes props, keeps extra fields', () => {
+  const raw = [{ id: 'a', type: 't', x: 7.6, y: -3, w: 9, h: 0.2, props: [1], locked: true }];
+  const r = sanitizeItems(raw, 4, () => ({ maxW: 3 }));
+  eq(r.items[0], { id: 'a', type: 't', x: 1, y: 0, w: 3, h: 1, props: {}, locked: true });
+});
+
+test('sanitizeItems: resolves overlaps and handles a non-array', () => {
+  const r = sanitizeItems([{ id: 'a', type: 't', x: 0, y: 0, w: 2, h: 2, props: {} }, { id: 'b', type: 't', x: 1, y: 1, w: 2, h: 2, props: {} }], 4);
+  assert(isValid(r.items));
+  eq(sanitizeItems({ nope: 1 }, 4), { items: [], dropped: 0, changed: true });
 });

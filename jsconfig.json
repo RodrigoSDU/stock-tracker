@@ -1,0 +1,16 @@
+{
+  // Editor-only: VS Code reads this to type-check the JavaScript using the
+  // JSDoc types in core/types.js. Nothing is compiled or built.
+  "compilerOptions": {
+    "checkJs": true,
+    "target": "ES2022",
+    "module": "ES2022",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "strict": false,
+    "noEmit": true,
+    "skipLibCheck": true
+  },
+  "include": ["**/*.js"],
+  "exclude": ["node_modules", ".git"]
+}

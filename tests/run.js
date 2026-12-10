@@ -1,7 +1,7 @@
 /*
  * Runs every test file. Add new test files to the imports below.
  *   Browser: open tests/ on the local server.
- *   Node:    node --experimental-default-type=module tests/run.js
+ *   Node:    npm test   (or: node tests/run.js)
  */
 
 import { run } from './harness.js';
@@ -14,4 +14,4 @@ const ok = await run((line) => {
   if (out) out.textContent += `${line}\n`;
 });
 if (out) document.title = ok ? '✓ tests passed' : '✗ tests failed';
-if (typeof process !== 'undefined' && !ok) process.exitCode = 1;
+if (globalThis.process && !ok) globalThis.process.exitCode = 1;

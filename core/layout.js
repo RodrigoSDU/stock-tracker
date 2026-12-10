@@ -4,8 +4,8 @@
 
 import { layout, prefs } from './state.js';
 import { getWidgetType, limitsFor } from './registry.js';
-import { findSpot, reflow, resolve, clampItem } from './grid.js';
-import { scoped } from './storage.js';
+import { findSpot, reflow, resolve, clampItem, sanitizeItems } from './grid.js';
+import { scoped, listKeys, remove } from './storage.js';
 
 const widgets = () => layout.get().widgets;
 const setWidgets = (list) => layout.set({ ...layout.get(), widgets: list });
@@ -52,6 +52,33 @@ export function placeWidget(id, rect) {
   const cols = prefs.get().columns;
   const list = widgets().map((w) => (w.id === id ? clampItem({ ...w, ...rect }, cols, limitsFor(w)) : w));
   setWidgets(resolve(list, id));
+}
+
+/**
+ * Repair the saved layout (run once at startup, after widget types are registered).
+ * Fixes broken items, positions outside the grid, sizes outside a type's
+ * (possibly updated) limits, and overlaps. Returns how many items were dropped.
+ */
+export function sanitizeLayout() {
+  const { items, dropped, changed } = sanitizeItems(layout.get()?.widgets, prefs.get().columns, limitsFor);
+  if (changed) {
+    if (dropped) console.warn(`[layout] removed ${dropped} broken widget(s) from the saved layout`);
+    setWidgets(items);
+  }
+  return dropped;
+}
+
+/** Storage keys of widget instances that no longer exist ("w/<id>/…"). */
+export function orphanedKeys() {
+  const ids = new Set(widgets().map((w) => w.id));
+  return listKeys().filter((k) => k.startsWith('w/') && !ids.has(k.split('/')[1]));
+}
+
+/** Delete leftover instance storage. Returns how many keys were removed. */
+export function cleanOrphans() {
+  const keys = orphanedKeys();
+  for (const k of keys) remove(k);
+  return keys.length;
 }
 
 /** Change the column count and refit the layout. */

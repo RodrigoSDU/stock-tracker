@@ -70,9 +70,41 @@ export function findSpot(items, w, h, cols, fromY = 0) {
   }
 }
 
-/** Fit a layout to a new column count: clamp everything, then remove overlaps. */
+/**
+ * Fit a layout to a new column count: clamp everything, then remove overlaps.
+ * @param {any[]} items @param {number} cols @param {(item: any) => object} [limitsFor]
+ */
 export function reflow(items, cols, limitsFor = () => ({})) {
   return resolve(items.map((it) => clampItem(it, cols, limitsFor(it))));
+}
+
+/**
+ * Repair a layout read from storage: drop items that are malformed or have a
+ * duplicate id, round and clamp positions, then remove overlaps. Unknown extra
+ * fields on an item are kept.
+ * @param {any} raw @param {number} cols @param {(item: any) => object} [limitsFor]
+ * @returns {{ items: any[], dropped: number, changed: boolean }}
+ */
+export function sanitizeItems(raw, cols, limitsFor = () => ({})) {
+  const list = Array.isArray(raw) ? raw : [];
+  const seen = new Set();
+  const clean = [];
+  const int = (v, min) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(min, Math.round(v)) : null);
+
+  for (const it of list) {
+    if (!it || typeof it !== 'object' || Array.isArray(it)) continue;
+    if (typeof it.id !== 'string' || !it.id || seen.has(it.id)) continue;
+    if (typeof it.type !== 'string' || !it.type) continue;
+    const x = int(it.x, 0), y = int(it.y, 0), w = int(it.w, 1), h = int(it.h, 1);
+    if (x === null || y === null || w === null || h === null) continue;
+    const props = it.props && typeof it.props === 'object' && !Array.isArray(it.props) ? it.props : {};
+    seen.add(it.id);
+    clean.push(clampItem({ ...it, x, y, w, h, props }, cols, limitsFor(it)));
+  }
+
+  const items = isValid(clean) ? clean : resolve(clean);
+  const changed = !Array.isArray(raw) || JSON.stringify(items) !== JSON.stringify(raw);
+  return { items, dropped: list.length - items.length, changed };
 }
 
 /** True if no two items overlap. */

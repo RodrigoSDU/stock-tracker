@@ -1,23 +1,36 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <!--
-    Content Security Policy: only this site's own files may run or load.
+    Content Security Policy: only this site's own files may run or load, and
+    Trusted Types stop any code from writing HTML strings into the page.
     If your app calls an external API, add its origin to connect-src, e.g.
       connect-src 'self' https://finnhub.io;
     Don't add 'unsafe-inline' or 'unsafe-eval'. Build UI with h() (core/ui/dom.js) instead.
   -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
   <meta name="referrer" content="no-referrer">
+
+  <!-- ⚠️ CLONES: must equal `id` in app.config.js (read here before the modules load). -->
+  <meta name="app-id" content="baseline">
+
   <meta name="theme-color" content="#0f0f13">
   <meta name="color-scheme" content="dark light">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <!-- ⚠️ CLONES: the Home Screen label on iOS. Also update manifest.webmanifest. -->
+  <meta name="apple-mobile-web-app-title" content="Baseline">
   <title>App</title>
+
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+
+  <!-- Applies the saved theme before the first paint (no colour flash). -->
+  <script src="core/boot.js"></script>
 
   <link rel="stylesheet" href="styles/tokens.css">
   <link rel="stylesheet" href="styles/base.css">
@@ -25,6 +38,32 @@
   <link rel="stylesheet" href="styles/canvas.css">
   <link rel="stylesheet" href="styles/widgets.css">
   <link rel="stylesheet" href="styles/sheets.css">
+
+  <!-- Fetch the core modules in parallel instead of discovering them one import at a time. -->
+  <link rel="modulepreload" href="core/main.js">
+  <link rel="modulepreload" href="app.config.js">
+  <link rel="modulepreload" href="core/storage.js">
+  <link rel="modulepreload" href="core/store.js">
+  <link rel="modulepreload" href="core/state.js">
+  <link rel="modulepreload" href="core/grid.js">
+  <link rel="modulepreload" href="core/registry.js">
+  <link rel="modulepreload" href="core/layout.js">
+  <link rel="modulepreload" href="core/canvas.js">
+  <link rel="modulepreload" href="core/interact.js">
+  <link rel="modulepreload" href="core/header.js">
+  <link rel="modulepreload" href="core/picker.js">
+  <link rel="modulepreload" href="core/settings.js">
+  <link rel="modulepreload" href="core/theme.js">
+  <link rel="modulepreload" href="core/backup.js">
+  <link rel="modulepreload" href="core/backup-validate.js">
+  <link rel="modulepreload" href="core/install.js">
+  <link rel="modulepreload" href="core/api.js">
+  <link rel="modulepreload" href="core/ui/dom.js">
+  <link rel="modulepreload" href="core/ui/icons.js">
+  <link rel="modulepreload" href="core/ui/sheet.js">
+  <link rel="modulepreload" href="core/ui/confirm.js">
+  <link rel="modulepreload" href="core/ui/toast.js">
+  <link rel="modulepreload" href="core/ui/form.js">
 
   <script type="module" src="core/main.js"></script>
 </head>

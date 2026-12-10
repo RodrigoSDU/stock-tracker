@@ -8,6 +8,7 @@ import { field } from '../../core/ui/form.js';
 
 loadCSS(new URL('./note.css', import.meta.url));
 
+/** @type {import('../../core/types.js').WidgetDef} */
 export default {
   type: 'note',
   name: 'Note',

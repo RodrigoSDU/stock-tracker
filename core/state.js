@@ -24,17 +24,21 @@ export function initState(config) {
   const appDefaults = {};
   for (const s of config.settings || []) appDefaults[s.key] = s.default ?? (s.type === 'toggle' ? false : '');
 
-  prefs = createPersistedStore('prefs', {
+  const prefDefaults = {
     theme: 'system',           // 'system' | 'dark' | 'light'
     columns: g.columns,
     showGrid: false,
     app: appDefaults,
-  }, { version: PREFS_VERSION, merge: true });
+  };
+  prefs = createPersistedStore('prefs', prefDefaults, { version: PREFS_VERSION, merge: true });
 
-  // Make sure saved values are still valid if the config changed.
-  const p = prefs.get();
+  // Make sure saved values are still valid (corrupt data, or the config changed).
+  const saved = prefs.get();
+  const p = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : prefDefaults;
   const columns = Math.min(Math.max(Math.round(p.columns) || g.columns, g.minColumns), g.maxColumns);
-  prefs.set({ ...p, columns, app: { ...appDefaults, ...p.app } });
+  const theme = ['system', 'dark', 'light'].includes(p.theme) ? p.theme : 'system';
+  const app = { ...appDefaults, ...(p.app && typeof p.app === 'object' ? p.app : {}) };
+  prefs.set({ ...p, theme, columns, showGrid: p.showGrid === true, app });
 
   layout = createPersistedStore('layout', { widgets: [] }, { version: LAYOUT_VERSION });
   if (!Array.isArray(layout.get()?.widgets)) layout.set({ widgets: [] });

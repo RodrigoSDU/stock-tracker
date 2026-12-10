@@ -9,7 +9,10 @@ import { icon } from './icons.js';
 let uid = 0;
 const nextId = () => `f${++uid}`;
 
-/** A labelled row: label (+ optional hint) on the left, control on the right. */
+/**
+ * A labelled row: label (+ optional hint) on the left, control on the right.
+ * @param {string} label @param {Node} control @param {string | Node} [hint]
+ */
 export function row(label, control, hint) {
   return h('div', { class: 'form-row' },
     h('div', { class: 'form-row-text' },
@@ -23,6 +26,9 @@ export function section(title, ...rows) {
   return h('section', { class: 'form-section' }, title && h('h3', { class: 'form-section-title' }, title), rows);
 }
 
+/**
+ * @param {{ label: string, hint?: string, checked?: boolean, onChange?: (checked: boolean) => void }} opts
+ */
 export function toggle({ label, hint, checked = false, onChange }) {
   const input = h('input', {
     type: 'checkbox', class: 'switch', checked, role: 'switch', 'aria-label': label,
@@ -31,7 +37,11 @@ export function toggle({ label, hint, checked = false, onChange }) {
   return row(label, input, hint);
 }
 
-/** A text-like field stacked under its label. type: 'text' | 'number' | 'password' | ... */
+/**
+ * A text-like field stacked under its label.
+ * @param {{ label: string, hint?: string, value?: string, type?: string, placeholder?: string,
+ *   onInput?: (value: string) => void, onChange?: (value: string) => void, attrs?: Record<string, any> }} opts
+ */
 export function field({ label, hint, value = '', type = 'text', placeholder = '', onInput, onChange, attrs = {} }) {
   const id = nextId();
   const input = h('input', {
@@ -46,7 +56,10 @@ export function field({ label, hint, value = '', type = 'text', placeholder = ''
     hint && h('div', { class: 'form-hint' }, hint));
 }
 
-/** Segmented control: options = [{ value, label }]. */
+/**
+ * Segmented control.
+ * @param {{ label: string, hint?: string, options: { value: any, label: string }[], value: any, onChange?: (value: any) => void }} opts
+ */
 export function segmented({ label, hint, options, value, onChange }) {
   const buttons = options.map((o) => h('button', {
     type: 'button', class: 'seg-btn', 'aria-pressed': String(o.value === value),
@@ -58,7 +71,10 @@ export function segmented({ label, hint, options, value, onChange }) {
   return row(label, h('div', { class: 'segmented', role: 'group', 'aria-label': label }, buttons), hint);
 }
 
-/** − value + stepper for integers. */
+/**
+ * − value + stepper for integers.
+ * @param {{ label: string, hint?: string, value: number, min?: number, max?: number, onChange?: (value: number) => void }} opts
+ */
 export function stepper({ label, hint, value, min = -Infinity, max = Infinity, onChange }) {
   let v = value;
   const out = h('output', { class: 'stepper-value', 'aria-live': 'polite' }, String(v));
@@ -76,7 +92,10 @@ export function stepper({ label, hint, value, min = -Infinity, max = Infinity, o
   return row(label, h('div', { class: 'stepper' }, dec, out, inc), hint);
 }
 
-/** Button. variant: '' | 'primary' | 'danger'. */
+/**
+ * Button.
+ * @param {{ label: string, iconName?: string, variant?: '' | 'primary' | 'danger', onClick?: (e: MouseEvent) => void, attrs?: Record<string, any> }} opts
+ */
 export function button({ label, iconName, variant = '', onClick, attrs = {} }) {
   return h('button', { type: 'button', class: ['btn', variant && `btn-${variant}`], onClick, ...attrs },
     iconName && icon(iconName, { size: 18 }), h('span', null, label));
