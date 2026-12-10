@@ -95,3 +95,16 @@ test('data: invalid names are rejected', () => {
   try { collection('bad name!'); } catch { threw = true; }
   assert(threw);
 });
+
+test('data: a collection made before the app starts reads the saved data', () => {
+  // Widget modules create collections at import time, before initStorage(),
+  // and the prefix can change (test ids). It must read the right keys.
+  wipe();
+  localStorage.setItem('zz-test-data-late:data/early', JSON.stringify({ v: 1, data: [{ id: 'x1', text: 'kept' }] }));
+  const c = collection('early');           // prefix is still the previous test's
+  initStorage('zz-test-data-late');
+  eq(c.all().map((i) => i.text), ['kept']);
+  c.add({ text: 'new' });
+  flushAll();
+  eq(JSON.parse(localStorage.getItem('zz-test-data-late:data/early')).data.map((i) => i.text), ['kept', 'new']);
+});

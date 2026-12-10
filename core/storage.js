@@ -21,6 +21,9 @@ export function initStorage(appId) {
   prefix = `${appId}:`;
 }
 
+/** True once initStorage() has run (the app's key prefix is known). */
+export const storageReady = () => prefix !== null;
+
 export function onStorageError(fn) { errorHandler = fn; }
 
 /** Stop all writes (used right before a reload after import/reset, so in-memory state can't overwrite the new data). */

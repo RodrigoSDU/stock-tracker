@@ -342,11 +342,15 @@ async function main() {
   ev(win, 'pointerup', tx, ty);
   $('[aria-label="Add widget"]').click();
   await sleep(350);
-  const counterCard = [...doc.querySelectorAll('.picker-card')].find((c) => /Counter/.test(c.textContent));
-  /** @type {HTMLElement} */ (counterCard).click();
+  // The narrowest type in the picker (Counter in the baseline; apps may hide it)
+  const pickCards = [...doc.querySelectorAll('.picker-card')]
+    .map((c) => ({ c, w: Number(/^(\d+)×/.exec(c.querySelector('.picker-size')?.textContent || '')?.[1] || 99) }))
+    .sort((a, b) => a.w - b.w);
+  /** @type {HTMLElement} */ ((pickCards.find(({ c }) => /Counter/.test(c.textContent)) || pickCards[0]).c).click();
   await sleep(450);
   const added = saved().at(-1);
-  check('a new widget goes where you last tapped', added.x === 1 && added.y === lowRow, `${JSON.stringify(added)} lowRow=${lowRow} scrollY=${win.scrollY} ty=${ty} ih=${win.innerHeight}`);
+  const wantX = Math.max(0, Math.min(1, 2 - added.w));   // 2 columns here; wider widgets shift left to fit
+  check('a new widget goes where you last tapped', added.x === wantX && added.y === lowRow, `${JSON.stringify(added)} lowRow=${lowRow} scrollY=${win.scrollY} ty=${ty} ih=${win.innerHeight}`);
 
   // ═══ Phase D ═══
 
