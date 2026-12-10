@@ -1,0 +1,50 @@
+/* Chart kit (core/ui/charts.js). Loaded on first use. */
+
+.chart { position: relative; width: 100%; height: 100%; margin: 0; display: flex; min-height: 0; min-width: 0; }
+.chart-svg { flex: 1; width: 100%; height: 100%; min-width: 0; min-height: 0; overflow: visible; display: block; }
+.chart-overlay { position: absolute; inset: 0; pointer-events: none; display: flex; align-items: center; justify-content: center; }
+
+.chart-mark { transition: filter 120ms; }
+.chart-mark.is-hover { filter: brightness(1.18) saturate(1.1); }
+.chart-hit { cursor: default; }
+
+/* Donut: legend beside the ring when there's room, below otherwise */
+.chart-donut { flex-direction: row; align-items: center; gap: 12px; container-type: inline-size; }
+.chart-donut .chart-svg { flex: 1 1 50%; }
+.chart-donut .chart-overlay { right: auto; width: 50%; }
+.chart-legend { list-style: none; flex: 1 1 50%; display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; min-width: 0; max-height: 100%; overflow-y: auto; scrollbar-width: thin; }
+.chart-legend li:first-child { margin-top: auto; }
+.chart-legend li:last-child { margin-bottom: auto; }
+.chart-legend li { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.chart-swatch { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+.chart-legend-label { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+.chart-legend-value { color: var(--muted); font-variant-numeric: tabular-nums; }
+@container (max-width: 180px) {
+  .chart-donut .chart-overlay { width: 100%; }
+}
+
+/* Centre figure (donut / ring) */
+.chart-center { text-align: center; line-height: 1.1; }
+.chart-center-value { font-weight: 650; font-size: clamp(0.85rem, 18cqmin, 1.6rem); color: var(--text); }
+.chart-center-label { font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
+.chart-ring, .chart-donut { container-type: size; }
+
+/* Tooltip: value first, label second; line key for series */
+.chart-tip {
+  position: fixed; left: 0; top: 0; z-index: 900; pointer-events: none;
+  background: var(--surface-hi); color: var(--text);
+  border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow);
+  padding: 6px 10px; font-size: 0.8rem; max-width: 240px;
+  opacity: 0; transition: opacity 120ms;
+}
+.chart-tip.show { opacity: 1; }
+.chart-tip-title { font-size: 0.72rem; color: var(--muted); margin-bottom: 2px; }
+.chart-tip-row { display: flex; align-items: center; gap: 6px; }
+.chart-tip-row strong { font-weight: 650; font-variant-numeric: tabular-nums; }
+.chart-tip-label { color: var(--muted); }
+.chart-tip-key { width: 10px; height: 2px; border-radius: 1px; flex-shrink: 0; }
+
+.sr-only {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}

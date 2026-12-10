@@ -15,6 +15,12 @@ import { openSheet } from './ui/sheet.js';
 import { confirmDialog } from './ui/confirm.js';
 import { toast } from './ui/toast.js';
 import * as form from './ui/form.js';
+import * as charts from './ui/charts.js';
+import { setSubtitle, setBadge } from './header.js';
+import { refreshAll, openExpanded } from './canvas.js';
+import { every } from './time.js';
+import { collection } from './data.js';
+import { getJSON, NetError, clearNetCache } from './net.js';
 
 /**
  * @typedef {ReturnType<typeof createApi>} Api
@@ -35,7 +41,27 @@ export function createApi(config) {
       get: getWidget,
       update: updateProps,            // update(id, propsPatch)
       place: placeWidget,             // place(id, { x, y, w, h })
+      expand: openExpanded,           // open a widget's full-screen view
+      refreshAll,                     // run every widget's refresh() hook
     },
+
+    /** Header slots: a line under the app name, and badges on header buttons. */
+    header: {
+      setSubtitle,                    // setSubtitle('3 due today') / setSubtitle('')
+      setBadge,                       // setBadge('settings', true | 3 | 0)
+    },
+
+    /**
+     * App data that isn't tied to one widget: ordered lists of records that
+     * several widgets can read and edit. data.collection('tasks').add({ title })
+     */
+    data: { collection },
+
+    /** Fetch JSON with cache, timeout and retries. Hosts must be in the CSP connect-src. */
+    net: { getJSON, NetError, clearCache: clearNetCache },
+
+    /** Clock-aligned shared timer: every('minute', fn) → stop(). Prefer ctx.every in widgets. */
+    every,
 
     /** App-wide storage, namespaced under "<id>:app/…". */
     storage: scoped('app'),
@@ -44,6 +70,6 @@ export function createApi(config) {
     setAppSetting,
     setEditMode,
 
-    ui: { h, loadCSS, icon, registerIcon, openSheet, confirm: confirmDialog, toast, form },
+    ui: { h, loadCSS, icon, registerIcon, openSheet, confirm: confirmDialog, toast, form, charts },
   };
 }

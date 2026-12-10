@@ -60,6 +60,20 @@ export default {
   widgets: [note, counter, clock],
 
   /**
+   * Widgets created on the very first launch (an empty layout afterwards stays empty).
+   * { type, x?, y?, w?, h?, props? }: omit x/y to stack them top to bottom.
+   */
+  defaultLayout: [
+    { type: 'note', x: 0, y: 0, w: 4, h: 2, props: { title: 'Welcome', text: 'Long-press a widget to move it.\nThe pencil button edits the layout; + adds widgets.' } },
+    { type: 'clock', x: 0, y: 2, w: 2, h: 1 },
+    { type: 'counter', x: 2, y: 2, props: { label: 'Coffee' } },
+    { type: 'counter', x: 3, y: 2, props: { label: 'Water' } },
+  ],
+
+  /** Minutes away after which widgets with a refresh() hook reload on return (0 = never). */
+  refreshOnResume: 5,
+
+  /**
    * Extra header buttons, placed before the built-in ones.
    * { id, icon, title, onClick(api) }: `icon` is a name from core/ui/icons.js.
    */

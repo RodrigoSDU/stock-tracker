@@ -7,6 +7,9 @@
 import { run } from './harness.js';
 import './grid.test.js';
 import './storage.test.js';
+import './data.test.js';
+import './net.test.js';
+import './time.test.js';
 
 const out = typeof document !== 'undefined' ? document.getElementById('out') : null;
 const ok = await run((line) => {

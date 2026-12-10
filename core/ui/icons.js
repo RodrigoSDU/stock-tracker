@@ -22,6 +22,9 @@ const ICONS = {
   upload:   [['path', { d: 'M12 15V4M7 9l5-5 5 5M5 20h14' }]],
   alert:    [['path', { d: 'M12 3.5l9.5 17h-19z' }], ['path', { d: 'M12 10v4.5M12 17.5v.01' }]],
   reset:    [['path', { d: 'M4 4v6h6' }], ['path', { d: 'M4.5 15a8 8 0 1 0 1.9-8.3L4 10' }]],
+  refresh:  [['path', { d: 'M20 4v6h-6' }], ['path', { d: 'M19.5 10A8 8 0 1 0 20 14' }]],
+  expand:   [['path', { d: 'M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7' }]],
+  back:     [['path', { d: 'M15 5l-7 7 7 7' }]],
 };
 
 export function registerIcon(name, shapes) {

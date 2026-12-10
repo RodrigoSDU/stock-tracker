@@ -4,10 +4,10 @@
  */
 
 import config from '../app.config.js';
-import { initStorage, onStorageError } from './storage.js';
+import { initStorage, onStorageError, readEnvelope } from './storage.js';
 import { initState } from './state.js';
 import { registerWidget } from './registry.js';
-import { sanitizeLayout } from './layout.js';
+import { sanitizeLayout, seedLayout } from './layout.js';
 import { isStandalone, requestPersistence } from './install.js';
 import { createApi } from './api.js';
 import { initTheme } from './theme.js';
@@ -26,6 +26,8 @@ function normalizeConfig(c) {
     widgets: [],
     headerButtons: [],
     settings: [],
+    defaultLayout: [],
+    refreshOnResume: 5,
     ...c,
     grid: { ...GRID_DEFAULTS, ...(c.grid || {}) },
   };
@@ -65,8 +67,10 @@ function start() {
     toast(err?.name === 'QuotaExceededError' ? 'Storage is full. Changes may not be saved.' : 'Could not save data.', { type: 'error' });
   });
 
+  const firstRun = !readEnvelope('layout'); // nothing saved yet (new install, or after Reset)
   initState(cfg);
   for (const w of cfg.widgets) registerWidget(w);
+  if (firstRun && cfg.defaultLayout?.length) seedLayout(cfg.defaultLayout);
 
   const api = createApi(cfg);
   try { cfg.setup?.(api); } catch (err) { console.error('[setup]', err); }
@@ -82,6 +86,7 @@ function start() {
 
   if (dropped) toast(`${dropped} damaged widget${dropped > 1 ? 's were' : ' was'} removed.`, { type: 'error' });
   if (isStandalone()) requestPersistence(); // installed apps are usually granted this silently
+  if (testId) /** @type {any} */ (window).__testApi = api; // smoke tests only (zz-test- namespace)
 }
 
 try {

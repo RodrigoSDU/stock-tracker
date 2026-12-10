@@ -81,6 +81,25 @@ export function cleanOrphans() {
   return keys.length;
 }
 
+/**
+ * First launch: create the widgets listed in app.config.js → defaultLayout.
+ * Each entry: { type, x?, y?, w?, h?, props? }. Missing positions are filled in
+ * top to bottom; sizes default to the type's size. Unknown types are skipped.
+ */
+export function seedLayout(list) {
+  const cols = prefs.get().columns;
+  const items = [];
+  for (const spec of list || []) {
+    const def = getWidgetType(spec?.type);
+    if (!def) { console.warn(`[layout] defaultLayout: unknown widget type "${spec?.type}"`); continue; }
+    const w = Math.min(spec.w ?? def.size.w, cols);
+    const h = spec.h ?? def.size.h;
+    const pos = Number.isFinite(spec.x) && Number.isFinite(spec.y) ? { x: spec.x, y: spec.y } : findSpot(items, w, h, cols);
+    items.push({ id: newId(), type: spec.type, ...pos, w, h, props: { ...def.defaults(), ...(spec.props || {}) } });
+  }
+  setWidgets(items); // sanitizeLayout() runs next and fixes anything out of bounds or overlapping
+}
+
 /** Change the column count and refit the layout. */
 export function setColumns(n, { min = 1, max = 24 } = {}) {
   const cols = Math.min(Math.max(Math.round(n), min), max);

@@ -25,6 +25,13 @@
   --shadow-lift: 0 18px 40px rgba(0, 0, 0, 0.55);
   --header-bg: rgba(15, 15, 19, 0.82);
 
+  /* Chart series, in this fixed order (validated for colour-blind separation on --surface).
+     Never cycle past 8: fold extra series into "Other" (--chart-other). */
+  --chart-1: #338ced; --chart-2: #e76624; --chart-3: #00a888; --chart-4: #d28e05;
+  --chart-5: #e24d8b; --chart-6: #0aac23; --chart-7: #9887ef; --chart-8: #eb6263;
+  --chart-other: #6b6b80;
+  --chart-grid: #2e2e40;
+
   color-scheme: dark;
 }
 
@@ -48,6 +55,12 @@
   --shadow: 0 8px 24px rgba(20, 20, 40, 0.1);
   --shadow-lift: 0 16px 36px rgba(20, 20, 40, 0.18);
   --header-bg: rgba(244, 244, 248, 0.85);
+
+  /* Four of these sit under 3:1 on white: charts always pair colour with labels/legend. */
+  --chart-1: #257de0; --chart-2: #f47230; --chart-3: #00b894; --chart-4: #f2a600;
+  --chart-5: #ee7fac; --chart-6: #008a17; --chart-7: #6a4ce2; --chart-8: #ec4647;
+  --chart-other: #9a9aac;
+  --chart-grid: #e0e0ea;
 
   color-scheme: light;
 }

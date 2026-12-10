@@ -151,3 +151,16 @@
 .dev-key { display: flex; justify-content: space-between; gap: 12px; padding: 6px 10px; border-radius: 8px; background: var(--bg); }
 .dev-key code { font-family: var(--mono); font-size: 0.8rem; overflow-wrap: anywhere; }
 .dev-key .form-hint { margin: 0; white-space: nowrap; }
+
+/* ── Expanded widget view: nearly full screen on phones, a large dialog on desktop ── */
+
+.sheet.sheet-expanded {
+  height: calc(100dvh - var(--safe-top) - 10px);
+  max-height: none;
+}
+.sheet-expanded .sheet-body { flex: 1; display: flex; flex-direction: column; padding-bottom: 16px; }
+.expanded-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+@media (min-width: 700px) {
+  .sheet.sheet-expanded { width: min(920px, 92vw); max-width: none; height: min(86vh, 900px); }
+}

@@ -160,7 +160,81 @@ async function main() {
   await sleep(450);
   check('adding a widget renders it', doc.querySelectorAll('.widget').length === count + 1);
 
+  // ── Expanded view (note) ──
+  $('[data-id="n1"] .note-expand').click();
+  await sleep(350);
+  const big = $('.sheet-expanded .note-text--large');
+  check('expanded view opens', !!big && big.value === 'typed');
+  big.value = 'from expanded';
+  big.dispatchEvent(new win.Event('input', { bubbles: true }));
+  await sleep(800);
+  check('expanded edit saves and updates the tile', byId('n1').props.text === 'from expanded' && ta.value === 'from expanded');
+  win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await sleep(400);
+  check('expanded view closes', !$('.sheet-expanded'));
+
+  // ── Header slots ──
+  const app = win.__testApi;
+  app.header.setSubtitle('3 due today');
+  app.header.setBadge('settings', 2);
+  await sleep(50);
+  check('header subtitle shows', $('.brand-subtitle')?.textContent === '3 due today' && !$('.brand-subtitle').hidden);
+  check('header badge shows a count', $('[data-id="settings"] .badge')?.textContent === '2' && !$('[data-id="settings"] .badge').hidden);
+  app.header.setSubtitle(''); app.header.setBadge('settings', 0);
+  await sleep(50);
+  check('header slots clear', $('.brand-subtitle').hidden && $('[data-id="settings"] .badge').hidden);
+
+  // ── Refresh hook + full-width type ──
+  check('refresh button hidden with no refreshable widgets', $('[data-id="refresh"]').hidden);
+  let refreshed = 0;
+  app.widgets.register({ type: 'zz-refresh', name: 'Refresh test', size: { w: 1, h: 1 }, hidden: true,
+    mount: () => ({ refresh: async () => { refreshed++; } }) });
+  app.widgets.register({ type: 'zz-full', name: 'Full test', size: { w: 1, h: 1 }, fullWidth: true, hidden: true, mount: () => {} });
+  app.widgets.add('zz-refresh');
+  app.widgets.add('zz-full');
+  await sleep(450);
+  check('refresh button appears', !$('[data-id="refresh"]').hidden);
+  $('[data-id="refresh"]').click();
+  await sleep(100);
+  check('refresh runs the hook', refreshed === 1);
+  const full = saved().find((w) => w.type === 'zz-full');
+  check('full-width widget spans every column', full && full.x === 0 && full.w === 2 && !!$(`[data-id="${full?.id}"].widget--full`), JSON.stringify(full));
+
+  // ── Data collection ──
+  const tasks = app.data.collection('zz-smoke-tasks');
+  const t = tasks.add({ title: 'Buy milk' });
+  tasks.update(t.id, { done: true });
+  await sleep(500);
+  const stored = JSON.parse(localStorage.getItem(`${ID}:data/zz-smoke-tasks`) || 'null');
+  check('collection saves under data/', stored?.data?.[0]?.done === true, JSON.stringify(stored));
+
+  // ── Charts ──
+  const { sparkline, donut, ring } = app.ui.charts;
+  const box = doc.createElement('div');
+  box.style.cssText = 'position:fixed;left:0;top:0;width:200px;height:300px;display:grid;grid-template-rows:80px 120px 80px';
+  doc.body.append(box);
+  const s = sparkline({ values: [1, 3, 2, 5], labels: ['a', 'b', 'c', 'd'] });
+  const d = donut({ segments: [{ label: 'Rent', value: 5 }, { label: 'Food', value: 3 }, { label: 'Fun', value: 2 }] });
+  const r = ring({ value: 0.4 });
+  box.append(s.el, d.el, r.el);
+  await sleep(200);
+  check('sparkline draws', s.el.querySelectorAll('path').length >= 2, (() => { const v = s.el.querySelector('svg'); const b = v.getBoundingClientRect(); return `svg ${v.clientWidth}x${v.clientHeight} rect ${b.width}x${b.height} vb=${v.getAttribute('viewBox')}`; })());
+  check('donut draws a part per segment + legend', d.el.querySelectorAll('circle.chart-mark').length === 3 && d.el.querySelectorAll('.chart-legend li').length === 3);
+  check('ring shows its value', r.el.querySelector('.chart-center-value')?.textContent === '40%');
+  check('charts have a data table for screen readers', s.el.querySelectorAll('table tr').length === 4);
+  s.destroy(); d.destroy(); r.destroy(); box.remove();
+
   check('no errors or security-policy violations', errors.length === 0, errors.join(' | '));
+
+  // ── First launch seeds defaultLayout ──
+  const fresh = document.createElement('iframe');
+  fresh.src = '../index.html?test-id=zz-test-smoke-fresh';
+  fresh.style.cssText = 'width:390px;height:400px;border:0';
+  document.querySelector('.frame-wrap').append(fresh);
+  await new Promise((res) => fresh.addEventListener('load', res));
+  await sleep(400);
+  const seeded = JSON.parse(localStorage.getItem('zz-test-smoke-fresh:layout') || 'null')?.data?.widgets || [];
+  check('first launch creates the default layout', seeded.length === 4 && fresh.contentDocument.querySelectorAll('.widget').length === 4, `${seeded.length} saved`);
 }
 
 main()

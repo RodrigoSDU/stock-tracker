@@ -3,7 +3,7 @@
  *
  *   layout  persisted   { widgets: [{ id, type, x, y, w, h, props }] }
  *   prefs   persisted   user settings: theme, columns, showGrid, app settings
- *   ui      in memory   { editMode, dragging }
+ *   ui      in memory   { editMode, dragging, subtitle, badges, refreshing, refreshable }
  *
  * To change what is saved, bump the VERSION and add a migration:
  *   migrations: { 2: (v1) => v2 }
@@ -43,5 +43,12 @@ export function initState(config) {
   layout = createPersistedStore('layout', { widgets: [] }, { version: LAYOUT_VERSION });
   if (!Array.isArray(layout.get()?.widgets)) layout.set({ widgets: [] });
 
-  ui = createStore({ editMode: false, dragging: false });
+  ui = createStore({
+    editMode: false,
+    dragging: false,
+    subtitle: '',      // header line under the app name (api.header.setSubtitle)
+    badges: {},        // header button id → true (dot) | number (count) (api.header.setBadge)
+    refreshing: false, // a refresh-all is running
+    refreshable: 0,    // how many mounted widgets have a refresh() hook
+  });
 }

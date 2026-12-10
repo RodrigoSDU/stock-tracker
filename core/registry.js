@@ -10,6 +10,7 @@
  *     icon: 'note',                 // name from core/ui/icons.js
  *     size: { w: 2, h: 2, minW, minH, maxW, maxH },   // in grid cells
  *     resizable: true,              // false = always exactly size.w × size.h
+ *     fullWidth: false,             // true = always spans every column (only height is resizable)
  *     defaults: () => ({ ... }),    // initial props for a new instance
  *
  *     mount(el, ctx) {              // build the UI inside `el`
@@ -18,15 +19,22 @@
  *         update(props) {},         //   props changed (without it, the widget is re-mounted)
  *         resize(size) {},          //   size in cells or canvas width changed: { w, h }
  *         destroy() {},             //   clean up timers, listeners, ...
+ *         visible() {}, hidden() {},//   scrolled into/out of view, page shown/hidden
+ *         refresh() {},             //   reload remote data (async; shows the header refresh button)
  *       };
  *     },
  *
+ *     expanded(el, ctx) { ... },    // optional: full-screen view, opened with ctx.expand()
  *     settings(ctx) { return node }, // optional: content of the widget's settings sheet
  *   }
  *
- * ctx (see core/canvas.js → makeCtx):
- *   ctx.id, ctx.type, ctx.props, ctx.size, ctx.editMode
- *   ctx.update(patch, { silent })   save props; silent = don't call update()/re-mount
+ * ctx (see core/canvas.js → makeCtx and core/types.js → WidgetCtx):
+ *   ctx.id, ctx.type, ctx.props, ctx.size, ctx.editMode, ctx.visible
+ *   ctx.view                        'tile' or 'expanded'
+ *   ctx.update(patch, { silent })   save props; silent = don't re-render this view
+ *   ctx.every('minute', fn)         clock-aligned timer, paused while hidden, auto-stopped
+ *   ctx.onDestroy(fn)               cleanup when this view goes away
+ *   ctx.expand() / ctx.close()      open the expanded view / close it (expanded only)
  *   ctx.storage                     storage for this instance (removed with the widget)
  *   ctx.shared                      storage shared by all widgets of this type
  */
@@ -39,12 +47,18 @@ export function registerWidget(def) {
   if (types.has(def.type)) throw new Error(`Widget type "${def.type}" is registered twice.`);
 
   const s = def.size || {};
-  const w = Math.max(1, s.w ?? 1);
+  const fullWidth = !!def.fullWidth;
+  // Full width: Infinity is clamped to the column count everywhere (grid.clampItem).
+  const w = fullWidth ? Infinity : Math.max(1, s.w ?? 1);
   const h = Math.max(1, s.h ?? 1);
   const resizable = !!def.resizable;
-  const size = resizable
-    ? { w, h, minW: s.minW ?? 1, minH: s.minH ?? 1, maxW: s.maxW ?? Infinity, maxH: s.maxH ?? Infinity }
-    : { w, h, minW: w, minH: h, maxW: w, maxH: h };
+  const size = {
+    w, h,
+    minW: fullWidth ? Infinity : resizable ? s.minW ?? 1 : w,
+    maxW: fullWidth ? Infinity : resizable ? s.maxW ?? Infinity : w,
+    minH: resizable ? s.minH ?? 1 : h,
+    maxH: resizable ? s.maxH ?? Infinity : h,
+  };
 
   types.set(def.type, Object.freeze({
     name: def.type,
@@ -54,6 +68,7 @@ export function registerWidget(def) {
     ...def,
     size: Object.freeze(size),
     resizable,
+    fullWidth,
   }));
 }
 

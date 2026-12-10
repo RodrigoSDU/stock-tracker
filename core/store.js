@@ -29,8 +29,10 @@ export function flushAll() {
   for (const flush of [...pendingFlushes]) flush();
 }
 
-addEventListener('pagehide', flushAll);
-addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushAll(); });
+if (typeof document !== 'undefined') { // (absent when tests run in Node)
+  addEventListener('pagehide', flushAll);
+  addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushAll(); });
+}
 
 /**
  * A store saved to storage under `key`, with writes debounced by `delay` ms.

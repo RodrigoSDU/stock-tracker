@@ -26,7 +26,7 @@ export function openWidgetPicker() {
         h('span', { class: 'picker-icon' }, icon(def.icon, { size: 22 })),
         h('span', { class: 'picker-name' }, def.name),
         def.description && h('span', { class: 'picker-desc' }, def.description),
-        h('span', { class: 'picker-size' }, `${def.size.w}×${def.size.h}${def.resizable ? ' · resizable' : ''}`))))
+        h('span', { class: 'picker-size' }, `${def.fullWidth ? 'full width' : def.size.w}×${def.size.h}${def.resizable ? ' · resizable' : ''}`))))
     : h('p', { class: 'sheet-text' }, 'No widget types are registered. Add some to `widgets` in app.config.js.');
 
   const sheet = openSheet({ title: 'Add widget', content });

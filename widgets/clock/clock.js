@@ -1,6 +1,6 @@
 /*
- * Clock: sample widget. Resizable within limits, uses a timer that is
- * cleaned up in destroy(), and scales its text with container queries.
+ * Clock: sample widget. Resizable within limits, ticks with ctx.every()
+ * (shared, clock-aligned, paused off screen), and scales its text with container queries.
  */
 
 import { h, loadCSS } from '../../core/ui/dom.js';
@@ -29,12 +29,17 @@ export default {
       time.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: seconds ? '2-digit' : undefined, hour12 });
       date.textContent = now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
     };
+    // ctx.every: shared clock-aligned timer, paused while off screen, stopped on removal.
+    let stop = null;
+    const start = () => {
+      stop?.();
+      stop = ctx.every(ctx.props.seconds ? 'second' : 'minute', tick);
+    };
     tick();
-    const timer = setInterval(tick, 1000);
+    start();
 
     return {
-      update: tick,
-      destroy: () => clearInterval(timer),
+      update: () => { tick(); start(); },  // the seconds setting changes the tick rate
     };
   },
 

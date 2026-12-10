@@ -1,9 +1,18 @@
-.note { height: 100%; display: flex; flex-direction: column; padding: 12px 14px; gap: 6px; }
+.note { height: 100%; display: flex; flex-direction: column; padding: 10px 12px 12px 14px; gap: 4px; }
 
+.note-head { display: flex; align-items: center; gap: 6px; min-height: 22px; }
 .note-title {
+  flex: 1; min-width: 0;
   font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
   color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+.note-expand {
+  margin-left: auto; flex-shrink: 0;
+  width: 26px; height: 26px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  background: transparent; border: none; color: var(--muted);
+}
+.note-expand:hover { background: var(--surface-hi); color: var(--text); }
 
 .note-text {
   flex: 1; width: 100%; resize: none;
@@ -12,7 +21,9 @@
 }
 .note-text::placeholder { color: var(--muted); }
 
+.note-text--large { font-size: 1.05rem; line-height: 1.55; padding: 4px 2px; }
+
 @container widget (max-width: 120px) {
-  .note { padding: 8px 9px; }
+  .note { padding: 6px 8px 8px 9px; }
   .note-text { font-size: 0.8rem; }
 }

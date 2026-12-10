@@ -92,3 +92,6 @@ body.edit-mode .widget:nth-child(2n) { animation-delay: -0.25s; }
 @media (prefers-reduced-motion: reduce) {
   body.edit-mode .widget { animation: none !important; }
 }
+
+/* Full-width widgets get a subtler edit outline so they read as sections */
+body.edit-mode .widget--full { border-style: dashed; }

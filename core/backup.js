@@ -25,6 +25,7 @@ export function exportBackup(config) {
   flushAll();
   const data = {};
   for (const key of listKeys()) {
+    if (key.startsWith('net/')) continue; // network cache: re-fetchable, not worth backing up
     const env = readEnvelope(key);
     if (env) data[key] = env;
   }

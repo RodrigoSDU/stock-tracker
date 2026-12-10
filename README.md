@@ -51,6 +51,9 @@ core/               the engine (don't edit in clones)
   main.js           startup order
   types.js          JSDoc types for the editor (WidgetDef, WidgetCtx, AppConfig…)
   install.js        Home Screen install prompt + persistent-storage request
+  time.js           shared clock-aligned timers (every 'minute'…), paused while hidden
+  data.js           collections: ordered lists of records shared across widgets
+  net.js            getJSON with cache, timeout, retries and CSP check
   storage.js        prefixed + versioned localStorage, migrations
   store.js          tiny state containers (get / set / subscribe), debounced saving
   state.js          layout, prefs and ui stores
@@ -60,7 +63,7 @@ core/               the engine (don't edit in clones)
   canvas.js         renders widgets, grid overlay, infinite height, widget ctx
   interact.js       edit mode, long-press, drag, resize, auto-scroll, keyboard
   header.js picker.js settings.js theme.js backup.js api.js
-  ui/               h() DOM builder, icons, sheet, confirm, toast, form controls
+  ui/               h() DOM builder, icons, sheet, confirm, toast, form controls, charts
 styles/             tokens.css (colours, radii…) + component styles
 widgets/            sample widgets: note, counter, clock
 app/                your app's own code (empty in the baseline)
@@ -141,14 +144,47 @@ What a widget gets in `ctx`:
 | --- | --- |
 | `ctx.props` | its saved settings/state (small, JSON) |
 | `ctx.update(patch)` | merge and save props. `update()` runs again; if you return no `update`, the widget is re-mounted |
-| `ctx.update(patch, { silent: true })` | save without re-rendering (use while the user is typing) |
+| `ctx.update(patch, { silent: true })` | save without re-rendering this view (use while the user is typing) |
+| `ctx.every('minute', fn)` | clock-aligned timer (`'second'`, `'minute'`, `'hour'` or ms). Paused while off screen or the app is hidden, runs once on return, stopped for you |
+| `ctx.onDestroy(fn)` | cleanup for listeners and subscriptions |
+| `ctx.expand()` | open the widget's full-screen view (see below) |
 | `ctx.storage` | storage for this widget only, for bigger data; deleted with the widget |
 | `ctx.shared` | storage shared by all widgets of this type (caches, history) |
-| `ctx.size`, `ctx.editMode`, `ctx.id` | read-only info |
+| `ctx.size`, `ctx.editMode`, `ctx.visible`, `ctx.view`, `ctx.id` | read-only info |
+
+Optional hooks `mount()` can return, besides `update`, `resize` and `destroy`:
+
+- `visible()` / `hidden()`: the widget scrolled into or out of view, or the app was shown or hidden.
+- `refresh()`: reload remote data (may be async; throw to report a failure). If any widget has one, the header shows a refresh button, and every `refresh()` also runs when the app comes back after `refreshOnResume` minutes (default 5).
+
+More options on the widget type:
+
+- `fullWidth: true`: always spans every column (section headings, banners); only its height can be resized.
+- `expanded(el, ctx)`: a full-screen view for detail and editing, opened with `ctx.expand()`. It gets its own `ctx` (with `ctx.close()`) and can return `{ update, destroy }`. Saving from either view updates the other. The note widget shows how.
 
 Long-press works anywhere on a widget, including on text fields that aren't focused. A focused field (the user is typing) keeps its normal text-selection long-press. To stop an element from ever starting a long-press, such as a slider or a canvas you draw on, add `data-no-drag` to it.
 
 Style only what's inside your widget. `.widget-body` is a CSS size container, so `@container widget (min-width: 200px) { … }` adapts to the widget's size.
+
+### Charts
+
+`core/ui/charts.js` (also `api.ui.charts`) draws small SVG charts that fill their container and redraw when it resizes:
+
+```js
+import { sparkline, bars, donut, ring, formatNumber } from '../../../core/ui/charts.js';
+
+const trend = sparkline({ values: [3, 5, 4, 8], labels: ['Mon', 'Tue', 'Wed', 'Thu'] });
+el.append(trend.el);
+ctx.onDestroy(trend.destroy);
+trend.update({ values: next });                      // new data
+
+bars({ data: [{ label: 'W1', value: 4 }, …], highlightLast: true });
+donut({ segments: [{ label: 'Rent', value: 1200 }, …], centerValue: '$2.1K', centerLabel: 'this month' });
+ring({ value: 6800, max: 10000, caption: 'of 10k steps' });
+formatNumber(12480.5, { style: 'currency' });       // compact | currency | percent | plain
+```
+
+Series colours are the `--chart-1` to `--chart-8` tokens, used in a fixed order (checked for colour-blind readers in both themes). A donut with more than 8 parts folds the smallest into "Other". Every chart has tap/hover tooltips and a hidden data table for screen readers. Keep the segment order stable so a category keeps its colour.
 
 ### Rules that keep it secure
 
@@ -160,11 +196,44 @@ Style only what's inside your widget. `.widget-body` is a CSS size container, so
 
 - `settings`: extra rows in Settings → App (`toggle`, `text`, `number`, `secret`).
 - `headerButtons`: extra icon buttons: `{ id, icon, title, onClick(api) }`.
-- `setup(api)`: runs once before the first render. `api` exposes the stores, widget actions (`api.widgets.add/remove/update/place`), app storage (`api.storage`), and the UI kit (`api.ui.h`, `openSheet`, `confirm`, `toast`, `form`, `icon`).
+- `defaultLayout`: widgets created on the very first launch, e.g. `[{ type: 'note', x: 0, y: 0, w: 4, h: 2, props: { title: 'Welcome' } }]`. Leave out `x`/`y` to stack them.
+- `refreshOnResume`: minutes away before widgets with `refresh()` reload on return (0 = never).
+- `setup(api)`: runs once before the first render. `api` exposes:
+  - `api.state`, `api.storage` (app storage), `api.widgets` (`add`, `remove`, `update`, `place`, `register`, `expand`, `refreshAll`)
+  - `api.header.setSubtitle('3 due today')` and `api.header.setBadge('settings', 2)` (`true` for a dot, 0 to clear)
+  - `api.data.collection(name)`: see below
+  - `api.net.getJSON(url, options)`: see below
+  - `api.every('minute', fn)`: shared, clock-aligned timer
+  - the UI kit: `api.ui.h`, `openSheet`, `confirm`, `toast`, `form`, `icon`, `charts`
+
+### Collections (`core/data.js`)
+
+For records that several widgets share (tasks, transactions, workouts), instead of putting them in one widget's props:
+
+```js
+const tasks = api.data.collection('tasks');          // same object everywhere
+const t = tasks.add({ title: 'Buy milk', done: false });
+tasks.update(t.id, { done: true });                  // or update(id, (cur) => patch)
+tasks.filter((x) => !x.done);  tasks.move(t.id, 0);  tasks.remove(t.id);
+const stop = tasks.subscribe((items) => render(items));   // call stop() in destroy
+```
+
+Saved under `<id>:data/<name>`, included in export and import. Items are frozen: change them only through the collection. Pass `{ version, migrations }` if the item shape changes later.
+
+### Fetching data (`core/net.js`)
+
+```js
+const { data, fromCache, stale, error } = await api.net.getJSON('https://api.example.com/rates', {
+  cacheFor: 10 * 60_000,     // reuse a result for 10 minutes
+  persist: true,             // keep the cache across reloads (shows old data offline)
+});
+```
+
+Requests time out (10 s), retry network errors, 429s and 5xx responses twice with backoff, send no cookies or referrer, and share one in-flight request between widgets. When a request fails but an older copy exists, you get that copy with `stale: true` and the `error`. Otherwise it throws a `NetError` whose `kind` is `blocked` (host missing from the CSP), `offline`, `network`, `timeout`, `http` or `parse`. Add the API's origin to `connect-src` in `index.html` first. The cache isn't exported.
 
 ## Data and storage
 
-- Keys look like `<id>:layout`, `<id>:prefs`, `<id>:w/<widgetId>/…`, `<id>:t/<type>/…` and `<id>:app/…`.
+- Keys look like `<id>:layout`, `<id>:prefs`, `<id>:w/<widgetId>/…`, `<id>:t/<type>/…`, `<id>:app/…`, `<id>:data/<collection>` and `<id>:net/…` (fetch cache, not exported).
 - Each value is saved as `{ v: version, data }`. If you change a saved shape, bump the version and add a migration (see `core/state.js`).
 - **Export** downloads every key for this app (secrets left out). **Import** checks the file, asks for confirmation, replaces the app's data and keeps this device's secrets. **Reset** deletes only this app's keys.
 - Nothing syncs between devices. Use export and import to move data.
