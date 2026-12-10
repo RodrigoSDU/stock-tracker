@@ -44,10 +44,10 @@ import template from './widgets/_template/template.js'; // copy this one to star
 /** @type {import('./core/types.js').AppConfig} */
 export default {
   /** Storage prefix. MUST be unique per app on the same origin (see above). */
-  id: 'baseline',
+  id: 'stock-tracker',
 
   /** Shown in the header and the browser tab. */
-  name: 'Baseline',
+  name: 'Stocks',
 
   /** Shown in Settings → About. Bump it when you ship. */
   version: '0.1.0',

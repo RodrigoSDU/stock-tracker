@@ -1,3 +1,15 @@
+# Stocks
+
+A personal US stock portfolio tracker: add a ticker, share count and buy
+price; see value, gain and today's change with live prices from
+[Finnhub](https://finnhub.io) (bring your own free API key, stored only in
+your browser). Everything stays on your device.
+
+Built on [widget-baseline](https://github.com/RodrigoSDU/widget-baseline);
+the baseline's own documentation follows.
+
+---
+
 # widget-baseline
 
 A mobile-first starting point for small personal apps: a header, an endless vertical canvas, and a grid of widgets you can add, drag, resize and configure.

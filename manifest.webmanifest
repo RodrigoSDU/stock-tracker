@@ -1,7 +1,7 @@
 {
-  "name": "Baseline",
-  "short_name": "Baseline",
-  "description": "A widget canvas app.",
+  "name": "Stocks",
+  "short_name": "Stocks",
+  "description": "Track your US stock portfolio.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
