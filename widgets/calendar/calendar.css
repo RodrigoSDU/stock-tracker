@@ -1,0 +1,77 @@
+/* Mini calendar styles ("cal-" prefix). */
+
+.cal { height: 100%; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+
+.cal-head { display: flex; align-items: center; gap: 2px; min-height: 26px; }
+.cal-title {
+  flex: 1; min-width: 0; padding: 2px 4px; text-align: left;
+  background: transparent; border: none; border-radius: var(--r-sm);
+  font-size: 0.8rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cal-title:hover { background: var(--surface-hi); }
+.cal-count { font-size: 0.72rem; font-weight: 600; color: var(--green); padding: 0 4px; white-space: nowrap; }
+.cal-nav {
+  width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: transparent; border: none; color: var(--muted);
+}
+.cal-nav:hover { background: var(--surface-hi); color: var(--text); }
+.cal-next .icon { rotate: 180deg; }
+
+.cal-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; }
+.cal-wd { text-align: center; font-size: 0.62rem; font-weight: 600; color: var(--muted); text-transform: uppercase; padding-bottom: 2px; }
+
+.cal-day {
+  position: relative; min-width: 0; min-height: 0; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: transparent; border: none; border-radius: 8px;
+  font-size: clamp(0.62rem, 5.2cqmin, 0.95rem); font-variant-numeric: tabular-nums;
+}
+.cal-day:hover { background: var(--surface-hi); }
+.cal-day.is-out { color: var(--muted); opacity: 0.55; }
+.cal-num {
+  display: flex; align-items: center; justify-content: center;
+  width: min(100%, 2em); aspect-ratio: 1; max-height: 100%; border-radius: 50%;
+}
+.cal-day.is-today .cal-num { background: var(--accent); color: var(--accent-text); font-weight: 700; }
+/* Marked: a ring (plus the "marked" label for screen readers); shape, not only colour */
+.cal-day.is-marked .cal-num { box-shadow: inset 0 0 0 2px var(--green); font-weight: 700; }
+.cal-day.is-today.is-marked .cal-num { box-shadow: inset 0 0 0 2px var(--green), inset 0 0 0 4px var(--accent-text); }
+.cal-dot {
+  position: absolute; left: 50%; bottom: 1px; translate: -50% 0;
+  width: 4px; height: 4px; border-radius: 50%; background: var(--chart-1);
+}
+.cal-day.is-selected { background: var(--accent-dim); }
+
+/* Week strip (1 row) */
+.cal--week { justify-content: center; padding: 6px 8px; }
+.cal--week .cal-grid { flex: none; grid-template-rows: auto 1fr; }
+.cal--week .cal-day { font-size: 0.85rem; min-height: 30px; }
+
+/* Today card (1 column) */
+.cal--day { padding: 4px; }
+.cal-today-card {
+  height: 100%; width: 100%; padding: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  background: transparent; border: none; border-radius: var(--r-sm); line-height: 1.1;
+}
+.cal-tc-week { font-size: 0.66rem; font-weight: 700; text-transform: uppercase; color: var(--red); letter-spacing: 0.04em; }
+.cal-tc-day { font-size: clamp(1.4rem, 32cqmin, 2.6rem); font-weight: 700; font-variant-numeric: tabular-nums; }
+.cal-tc-month { font-size: 0.66rem; color: var(--muted); }
+.cal-today-card.is-marked .cal-tc-day { color: var(--green); }
+
+/* Full-screen view */
+.cal-expanded { display: flex; flex-direction: column; gap: 14px; }
+.cal--big { height: auto; padding: 0; }
+.cal--big .cal-grid { grid-auto-rows: 44px; gap: 2px; }
+.cal--big .cal-day { font-size: 0.95rem; }
+.cal--big .cal-title { font-size: 1.05rem; }
+.cal--big .cal-nav { width: 36px; height: 36px; }
+.cal--big .cal-wd { font-size: 0.72rem; }
+.cal-panel { display: flex; flex-direction: column; gap: 8px; }
+.cal-panel-title { margin: 0; font-size: 1rem; }
+.cal-events { list-style: none; margin: 0; padding: 0; }
+.cal-events li { display: flex; gap: 10px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.cal-ev-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cal-ev-source { font-size: 0.75rem; color: var(--muted); }
+.cal-none { margin: 0; color: var(--muted); font-size: 0.88rem; }

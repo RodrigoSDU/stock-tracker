@@ -594,6 +594,48 @@ async function main() {
   win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   await sleep(400);
 
+  // ── Mini calendar: month, browse, marks, week / day sizes, day view ──
+  const cal = app.widgets.add('calendar');
+  app.widgets.place(cal.id, { w: 2, h: 2 });
+  await sleep(450);
+  const calEl = /** @type {HTMLElement} */ ($(`[data-id="${cal.id}"]`));
+  const nowD = new Date();
+  const todayKey = `${nowD.getFullYear()}-${String(nowD.getMonth() + 1).padStart(2, '0')}-${String(nowD.getDate()).padStart(2, '0')}`;
+  const monthName = nowD.toLocaleDateString([], { month: 'short', year: 'numeric' });   // 2-column tile: short month
+  check('calendar shows this month with today highlighted', calEl.querySelector('.cal-title').textContent === monthName
+    && calEl.querySelector('.cal-day.is-today')?.getAttribute('data-key') === todayKey && [28, 35, 42].includes(calEl.querySelectorAll('.cal-day').length));
+  /** @type {HTMLElement} */ (calEl.querySelector('.cal-next')).click();
+  await sleep(50);
+  const nextName = calEl.querySelector('.cal-title').textContent;
+  /** @type {HTMLElement} */ (calEl.querySelector('.cal-title')).click();
+  await sleep(50);
+  check('‹ › browse months, the title goes back to today', nextName !== monthName && calEl.querySelector('.cal-title').textContent === monthName);
+  app.widgets.update(cal.id, { tap: 'mark' });
+  await sleep(50);
+  /** @type {HTMLElement} */ (calEl.querySelector(`.cal-day[data-key="${todayKey}"]`)).click();
+  await sleep(450);
+  const calMarks = JSON.parse(localStorage.getItem(`${ID}:w/${cal.id}/marks`) || 'null')?.data || [];
+  const todayCell = calEl.querySelector(`.cal-day[data-key="${todayKey}"]`);
+  check('marking a day', calMarks.includes(todayKey) && todayCell.classList.contains('is-marked') && todayCell.getAttribute('aria-pressed') === 'true'
+    && /1 ✓/.test(calEl.querySelector('.cal-count')?.textContent || ''));
+  app.widgets.place(cal.id, { w: 2, h: 1 });
+  await sleep(450);
+  const weekOk = calEl.querySelector('.cal').classList.contains('cal--week') && calEl.querySelectorAll('.cal-day').length === 7;
+  app.widgets.place(cal.id, { w: 1, h: 1 });
+  await sleep(450);
+  check('1 row shows the week, 1 column shows today', weekOk && calEl.querySelector('.cal-tc-day')?.textContent === String(nowD.getDate()));
+  app.widgets.place(cal.id, { w: 2, h: 2 });
+  app.widgets.update(cal.id, { tap: 'open' });
+  await sleep(450);
+  /** @type {HTMLElement} */ (calEl.querySelector(`.cal-day[data-key="${todayKey}"]`)).click();
+  await sleep(350);
+  const calPanel = $('.sheet-expanded .cal-panel');
+  const longToday = nowD.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+  check('tapping a day opens it in the full view', calPanel?.querySelector('.cal-panel-title').textContent === longToday
+    && /Marked/.test(calPanel.querySelector('button').textContent));
+  win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await sleep(400);
+
   check('no errors or security-policy violations', errors.length === 0, errors.join(' | '));
 
   // ── First launch seeds defaultLayout ──
