@@ -570,6 +570,30 @@ async function main() {
   await sleep(50);
   check('stopwatch counts up', tmEl.querySelector('.tm-time').textContent === '1:05' && tmEl.querySelector('.tm-bar').hasAttribute('hidden'));
 
+  // ── Link: safe URLs only, new tab, no referrer ──
+  const lk = app.widgets.add('link', { props: { url: 'example.com/docs', title: 'Docs' } });
+  await sleep(450);
+  const lkEl = /** @type {HTMLElement} */ ($(`[data-id="${lk.id}"]`));
+  const lkA = /** @type {HTMLAnchorElement} */ (lkEl.querySelector('a.lk'));
+  check('link renders a safe new-tab anchor', !!lkA && lkA.href === 'https://example.com/docs' && lkA.target === '_blank'
+    && lkA.rel === 'noopener noreferrer' && lkEl.querySelector('.lk-badge').textContent === 'D' && lkEl.querySelector('.lk-host').textContent === 'example.com');
+  app.widgets.update(lk.id, { url: 'javascript:alert(1)' });   // e.g. from a hand-edited backup
+  await sleep(50);
+  check('a non-http(s) URL is never used', lkA.hidden && !lkA.hasAttribute('href') && !lkEl.querySelector('.lk-empty').hasAttribute('hidden'));
+  /** @type {HTMLElement} */ (lkEl.querySelector('.widget-cfg')).click();
+  await sleep(350);
+  const lkInput = /** @type {HTMLInputElement} */ ($('.sheet input[type="url"]'));
+  lkInput.value = 'data:text/html,hi';
+  lkInput.dispatchEvent(new win.Event('change', { bubbles: true }));
+  await sleep(50);
+  const lkWarn = /warn-text/.test($('.sheet .form-hint').className);
+  lkInput.value = 'github.com';
+  lkInput.dispatchEvent(new win.Event('change', { bubbles: true }));
+  await sleep(450);
+  check('settings refuse bad URLs and complete good ones', lkWarn && byId(lk.id).props.url === 'https://github.com/' && lkInput.value === 'https://github.com/' && lkA.href === 'https://github.com/');
+  win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await sleep(400);
+
   check('no errors or security-policy violations', errors.length === 0, errors.join(' | '));
 
   // ── First launch seeds defaultLayout ──
