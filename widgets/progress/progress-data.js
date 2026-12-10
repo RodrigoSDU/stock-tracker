@@ -69,3 +69,17 @@ export function periodLabel(key, period, now = new Date()) {
 
 /** Number shown to people: whole numbers as-is, otherwise up to 2 decimals. */
 export const fmt = (n) => (Number.isFinite(n) ? n.toLocaleString(undefined, { maximumFractionDigits: 2 }) : '–');
+
+/**
+ * Ring colour: blends from blue (--chart-1) to green as progress grows, so it
+ * turns green gradually instead of switching at 100%. Mixed in OKLCH, which
+ * passes through teal instead of a muddy grey.
+ * @param {number} value @param {number} goal
+ */
+export function ringColor(value, goal) {
+  const p = goal > 0 ? Math.min(Math.max(value / goal, 0), 1) : 0;
+  const green = Math.round(p * 100);
+  if (green >= 100) return 'var(--green)';
+  if (green <= 0) return 'var(--chart-1)';
+  return `color-mix(in oklch, var(--green) ${green}%, var(--chart-1))`;
+}

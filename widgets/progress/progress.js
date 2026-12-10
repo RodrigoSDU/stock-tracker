@@ -16,7 +16,7 @@ import { icon } from '../../core/ui/icons.js';
 import { field, button, segmented } from '../../core/ui/form.js';
 import { ring } from '../../core/ui/charts.js';
 import { getStatSource, listStatSources } from '../stat/stat-data.js';
-import { periodKey, streak, periodLabel, fmt } from './progress-data.js';
+import { periodKey, streak, periodLabel, fmt, ringColor } from './progress-data.js';
 
 loadCSS(new URL('./progress.css', import.meta.url));
 
@@ -63,9 +63,9 @@ function describe(ctx) {
   };
 }
 
-const ringOpts = (p, v, met) => ({
+const ringOpts = (p, v) => ({
   value: v, max: p.goal, text: `${fmt(v)}/${fmt(p.goal)}`, caption: p.unit || '', label: p.label,
-  color: met ? 'var(--green)' : 'var(--chart-1)',
+  color: ringColor(v, p.goal),   // blue → green as it fills
 });
 
 const step = (ctx, dir) => {
@@ -110,7 +110,7 @@ export default {
       const p = ctx.props;
       const d = describe(ctx);
       const manual = !getStatSource(p.source);
-      chart.update(ringOpts(p, d.v, d.met));
+      chart.update(ringOpts(p, d.v));
       label.textContent = p.label;
       sub.textContent = d.streak || d.text;
       root.classList.toggle('is-met', d.met);
@@ -153,7 +153,7 @@ export default {
       const p = ctx.props;
       const d = describe(ctx);
       const manual = !getStatSource(p.source);
-      chart.update(ringOpts(p, d.v, d.met));
+      chart.update(ringOpts(p, d.v));
       title.textContent = `${p.label}${p.period !== 'none' && manual ? ` · ${periodLabel(p.periodKey, p.period)}` : ''}`;
       sub.textContent = [d.text, d.streak].filter(Boolean).join(' · ');
       controls.hidden = !manual;

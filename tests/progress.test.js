@@ -1,5 +1,5 @@
 import { test, eq } from './harness.js';
-import { periodKey, previousKey, streak } from '../widgets/progress/progress-data.js';
+import { periodKey, previousKey, streak, ringColor } from '../widgets/progress/progress-data.js';
 
 // Thursday 10 Dec 2026, local time
 const thu = new Date(2026, 11, 10, 15, 30);
@@ -31,4 +31,12 @@ test('progress: streaks count back and break on misses and gaps', () => {
   eq(streak([met('2026-12-08')], '2026-12-10', true, 'day'), 1);  // the 9th is missing: gap
   eq(streak([], '2026-12-10', false, 'day'), 0);
   eq(streak(past, '', true, 'none'), 0);
+});
+
+test('progress: ring colour blends toward green', () => {
+  eq(ringColor(0, 8), 'var(--chart-1)');
+  eq(ringColor(4, 8), 'color-mix(in oklch, var(--green) 50%, var(--chart-1))');
+  eq(ringColor(8, 8), 'var(--green)');
+  eq(ringColor(12, 8), 'var(--green)');
+  eq(ringColor(3, 0), 'var(--chart-1)');
 });
