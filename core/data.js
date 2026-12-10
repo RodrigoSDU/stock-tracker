@@ -18,9 +18,11 @@
  * - Saves are debounced and flushed when the page is hidden.
  * - Changing an item's shape later? Pass { version, migrations } (same as storage.read).
  * - Collections are app data: they're in backups and stay when a widget is deleted.
+ * - Creating one at the top of a module is fine: it reads storage on first use.
  */
 
 import { createPersistedStore } from './store.js';
+import { storageReady } from './storage.js';
 
 const NAME_PATTERN = /^[a-z0-9][a-z0-9_-]{0,60}$/i;
 
@@ -72,11 +74,23 @@ export function collection(name, { version = 1, migrations } = {}) {
   const existing = collections.get(name);
   if (existing) return existing;
 
-  const store = createPersistedStore(`data/${name}`, [], { version, migrations });
-  store.set(clean(store.get()));
+  // Opened on first use, not here: widget modules create their collections
+  // at import time, before the app has set its storage prefix (initStorage).
+  // Reading then would find nothing, and the first save would overwrite the
+  // real data.
+  /** @type {ReturnType<typeof createPersistedStore> | null} */
+  let opened = null;
+  const store = () => {
+    if (!opened) {
+      if (!storageReady()) throw new Error(`collection("${name}") used before the app started`);
+      opened = createPersistedStore(`data/${name}`, [], { version, migrations });
+      opened.set(clean(opened.get()));
+    }
+    return opened;
+  };
 
-  const list = () => store.get();
-  const set = (items) => store.set(Object.freeze(items));
+  const list = () => store().get();
+  const set = (items) => store().set(Object.freeze(items));
   const indexOf = (id) => list().findIndex((i) => i.id === id);
 
   /** @type {Collection} */
@@ -125,9 +139,9 @@ export function collection(name, { version = 1, migrations } = {}) {
       set(next);
     },
 
-    replace: (items) => store.set(clean(items)),
+    replace: (items) => store().set(clean(items)),
     clear: () => set([]),
-    subscribe: (fn) => store.subscribe(fn),
+    subscribe: (fn) => store().subscribe(fn),
   };
 
   collections.set(name, c);
