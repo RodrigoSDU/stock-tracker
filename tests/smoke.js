@@ -486,6 +486,37 @@ async function main() {
   await sleep(100);
   check('stat format and direction settings apply', /€/.test(stEl.querySelector('.st-value').textContent) && stDelta.classList.contains('is-bad'), stEl.querySelector('.st-value').textContent);
 
+  // ── Progress ring: tap, goal, period, history ──
+  const pg = app.widgets.add('progress');
+  app.widgets.place(pg.id, { w: 2, h: 2 });
+  await sleep(450);
+  const pgEl = /** @type {HTMLElement} */ ($(`[data-id="${pg.id}"]`));
+  const today = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+  check('progress starts the current day', byId(pg.id).props.periodKey === today && /0\/8/.test(pgEl.querySelector('.chart-center-value')?.textContent || ''));
+  const pgTap = /** @type {HTMLElement} */ (pgEl.querySelector('.pg-tap'));
+  for (let i = 0; i < 3; i++) pgTap.click();
+  /** @type {HTMLElement} */ (pgEl.querySelector('.pg-dec')).click();
+  await sleep(450);   // saved() reads storage: wait for the debounced save
+  check('tapping the ring adds a step, − takes one off', byId(pg.id).props.value === 2 && pgEl.querySelector('.chart-center-value').textContent === '2/8'
+    && /6 glasses to go/.test(pgEl.querySelector('.pg-sub').textContent),
+    `${byId(pg.id).props.value} ${pgEl.querySelector('.chart-center-value').textContent} ${pgEl.querySelector('.pg-sub').textContent}`);
+  app.widgets.update(pg.id, { goal: 2 });
+  await sleep(100);
+  check('reaching the goal turns it green', pgEl.querySelector('.pg').classList.contains('is-met') && /Goal reached/.test(pgEl.querySelector('.pg-sub').textContent));
+  // Pretend the widget was last used two days ago with yesterday filed as met: a new day files the old one.
+  const yesterday = (() => { const d = new Date(); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+  localStorage.setItem(`${ID}:w/${pg.id}/past`, JSON.stringify({ v: 1, data: [{ key: 'old', value: 1, goal: 2 }] }));
+  app.widgets.update(pg.id, { periodKey: yesterday, value: 2 });   // the tile re-checks the period on every update
+  await sleep(450);
+  /** @type {HTMLElement} */ (pgEl.querySelector('.pg-open')).click();
+  await sleep(350);
+  const pgPast = JSON.parse(localStorage.getItem(`${ID}:w/${pg.id}/past`) || 'null')?.data || [];
+  check('a new period files the old one and starts at 0', pgPast[0]?.key === yesterday && pgPast[0]?.value === 2 && byId(pg.id).props.periodKey === today && byId(pg.id).props.value === 0,
+    JSON.stringify({ past: pgPast[0], key: byId(pg.id).props.periodKey, value: byId(pg.id).props.value }));
+  check('the full view lists past periods', $('.sheet-expanded')?.querySelectorAll('.pg-past li').length === 2);
+  win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await sleep(400);
+
   check('no errors or security-policy violations', errors.length === 0, errors.join(' | '));
 
   // ── First launch seeds defaultLayout ──
