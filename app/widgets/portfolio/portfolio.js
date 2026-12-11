@@ -5,9 +5,12 @@
  */
 
 import { h, loadCSS, append } from '../../../core/ui/dom.js';
-import { toggle } from '../../../core/ui/form.js';
+import { toggle, button } from '../../../core/ui/form.js';
 import { money, percent, direction } from '../../lib/portfolio.js';
-import { snapshot, subscribe } from '../../lib/live.js';
+import { snapshot, subscribe, getStatus } from '../../lib/live.js';
+import { refreshPrices } from '../../lib/prices.js';
+import { openPriceSetup } from '../../lib/price-setup.js';
+import { marketOpen } from '../../lib/market.js';
 
 loadCSS(new URL('./portfolio.css', import.meta.url));
 
@@ -44,27 +47,35 @@ export default {
         priced && t.dayChange !== null ? metric('Today', t.dayChange, t.dayPct) : null,
         priced ? metric('Total gain', t.gain, t.gainPct) : null,
         priced && ctx.props.showCost ? metric('Cost', t.cost, undefined, { signed: false }) : null);   // unpriced: the big number is the cost
-      const note = !t.positions ? 'Add stocks in Holdings.'
-        : !priced ? 'No prices yet: value and gains appear with live prices.'
-          : t.priced < t.positions ? `${t.priced} of ${t.positions} stocks priced.`
-            : asOf ? `Prices as of ${time(asOf)}.` : '';
+      const st = getStatus();
+      const setup = (text) => h('button', { class: 'pf-note pf-setup', type: 'button', onClick: () => openPriceSetup() }, text);
+      const note = !t.positions ? h('div', { class: 'pf-note' }, 'Add stocks in Holdings.')
+        : st.state === 'nokey' && !priced ? setup('Set up live prices →')
+          : st.state === 'error' ? (/key/i.test(st.message) ? setup(st.message) : h('div', { class: 'pf-note is-warn' }, st.message))
+            : !priced ? h('div', { class: 'pf-note' }, 'Getting prices…')
+              : st.unknown.length ? h('div', { class: 'pf-note is-warn' }, `No price for ${st.unknown.join(', ')}.`)
+                : t.priced < t.positions ? h('div', { class: 'pf-note' }, `${t.priced} of ${t.positions} stocks priced.`)
+                  : asOf ? h('div', { class: 'pf-note' }, `${marketOpen() ? 'Prices as of' : 'Market closed · prices as of'} ${time(asOf)}${st.state === 'nokey' ? ' · live prices off' : ''}`)
+                    : null;
       root.replaceChildren();
       append(root, [
         h('div', { class: 'pf-main' },
           h('div', { class: 'pf-label' }, priced ? 'Portfolio value' : 'Portfolio cost'),
           h('div', { class: 'pf-value' }, money(priced ? t.value : t.cost)),
-          note ? h('div', { class: 'pf-note' }, note) : null),
+          note),
         metrics.childElementCount ? metrics : null,
       ]);
       root.classList.toggle('is-priced', priced);
     };
     render();
     ctx.onDestroy(subscribe(render));
-    return { update: render };
+    return { update: render, refresh: () => refreshPrices({ force: true }) };   // the header's refresh button
   },
 
   settings(ctx) {
     return h('div', null,
+      h('div', { class: 'button-row', style: { marginBottom: '10px' } },
+        button({ label: 'Live prices…', iconName: 'refresh', onClick: () => openPriceSetup() })),
       toggle({ label: 'Show total cost', hint: 'Next to value and gains, once there are prices.', checked: ctx.props.showCost, onChange: (v) => ctx.update({ showCost: v }) }));
   },
 };

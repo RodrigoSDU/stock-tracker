@@ -34,5 +34,18 @@ export function subscribe(fn) {
   return () => { off(); listeners.delete(fn); };
 }
 
+/**
+ * Where prices stand, for messages in the widgets (set by prices.js):
+ *   state: 'nokey' | 'loading' | 'ok' | 'error'
+ *   message: for people (errors), unknown: symbols Finnhub doesn't know, fetchedAt: last success
+ * @type {{ state: string, message: string, unknown: string[], fetchedAt: number }}
+ */
+let status = { state: 'nokey', message: '', unknown: [], fetchedAt: 0 };
+export const getStatus = () => status;
+export function setStatus(patch) {
+  status = { ...status, ...patch };
+  for (const fn of [...listeners]) fn();
+}
+
 /** Symbols you hold (for the price service). */
 export const heldSymbols = () => [...new Set(lots.all().map((l) => l.symbol))].sort();

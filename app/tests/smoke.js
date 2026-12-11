@@ -92,7 +92,7 @@ export default async function appSmoke(t) {
   const pfEl = /** @type {HTMLElement} */ ($(`[data-id="${pf.id}"]`));
   const stEl = /** @type {HTMLElement} */ ($(`[data-id="${st.id}"]`));
   check('portfolio shows the cost until there are prices', pfEl.querySelector('.pf-value').textContent === '$3,000.00'
-    && /No prices yet/.test(pfEl.textContent) && /Waiting for data/.test(stEl.textContent), pfEl.textContent);
+    && /Set up live prices/.test(pfEl.textContent) && /Waiting for data/.test(stEl.textContent), pfEl.textContent);
   app.portfolio.setQuotes({ ZZZT: { price: 200, prevClose: 190, at: Date.now() } });
   await sleep(450);
   check('with prices: value, today and total gain', pfEl.querySelector('.pf-value').textContent === '$4,000.00'
@@ -122,4 +122,69 @@ export default async function appSmoke(t) {
   win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   await sleep(300);
   app.portfolio.setQuotes({});
+  await sleep(300);
+
+  // ── Live prices. Finnhub is replaced by a fake here: no request leaves the test. ──
+  const calls = [];
+  let httpStatus = 200;
+  const fake = { ZZZT: { c: 150, d: 10, dp: 7.14, h: 151, l: 140, o: 141, pc: 140, t: 1796913000 } };
+  const realFetch = win.fetch;
+  win.fetch = async (url, init) => {
+    calls.push({ url: String(url), init });
+    const sym = new URL(String(url)).searchParams.get('symbol');
+    const body = httpStatus === 200 ? (fake[sym] || { c: 0, d: null, dp: null, h: 0, l: 0, o: 0, pc: 0, t: 0 }) : { error: 'Invalid API key.' };
+    return new win.Response(JSON.stringify(body), { status: httpStatus, headers: { 'Content-Type': 'application/json' } });
+  };
+  try {
+    check('without a key: no requests, and a way to set prices up', calls.length === 0 && /Set up live prices/.test(pfEl.querySelector('.pf-setup')?.textContent || '')
+      && !!doc.querySelector('[aria-label="Refresh"]'), pfEl.textContent);
+
+    // A key Finnhub rejects: the sheet says so and keeps nothing
+    /** @type {HTMLElement} */ (pfEl.querySelector('.pf-setup')).click();
+    await sleep(300);
+    let ps = sheetTop();
+    const keyInput = /** @type {HTMLInputElement} */ (ps.querySelector('#ps-key'));
+    keyInput.value = 'zztestrejected0000';
+    httpStatus = 401;
+    clickAction(ps, 'Save and test');
+    await sleep(400);
+    check('a rejected key is not saved', /didn’t accept/.test(ps.querySelector('.lf-error').textContent) && ps.isConnected
+      && !app.getAppSetting('finnhubKey'), ps.querySelector('.lf-error').textContent);
+
+    // A good key: saved, prices fetched
+    httpStatus = 200;
+    keyInput.value = 'zztestkey000000000';
+    calls.length = 0;
+    clickAction(ps, 'Save and test');
+    await sleep(800);
+    const req = calls.at(-1);
+    const u = req ? new URL(req.url) : null;
+    check('requests go only to Finnhub, with just the ticker and key, no cookies or referrer',
+      calls.length >= 2 && calls.every((c) => new URL(c.url).origin === 'https://finnhub.io' && new URL(c.url).pathname === '/api/v1/quote')
+      && [...u.searchParams.keys()].join() === 'symbol,token' && u.searchParams.get('symbol') === 'ZZZT'
+      && req.init?.credentials === 'omit' && req.init?.referrerPolicy === 'no-referrer', calls.map((c) => c.url.replace(/token=[^&]+/, 'token=…')).join(' '));
+    check('with a key: live value, today and gain', !ps.isConnected && app.getAppSetting('finnhubKey') === 'zztestkey000000000'
+      && pfEl.querySelector('.pf-value').textContent === '$3,000.00' && /Today\+\$200\.00/.test(pfEl.textContent), pfEl.textContent);
+
+    // A ticker Finnhub doesn't know
+    /** @type {HTMLElement} */ (hlEl.querySelector('[aria-label="Add a stock"]')).click();
+    await sleep(300);
+    sheet = sheetTop();
+    fill(sheet, ['ZZZU', '1', '1', '', '']);
+    clickAction(sheet, 'Add');
+    await sleep(800);
+    check('an unknown ticker is pointed out', calls.some((c) => /symbol=ZZZU/.test(c.url))
+      && /no price: check ticker/.test([...hlEl.querySelectorAll('.hl-row')].find((r) => /ZZZU/.test(r.textContent))?.textContent || '')
+      && /No price for ZZZU/.test(pfEl.textContent), pfEl.textContent);
+
+    // The key stops working: a clear message, the last prices stay
+    httpStatus = 401;
+    await app.portfolio.refreshPrices({ force: true });
+    await sleep(200);
+    check('a rejected key later: message, last prices kept', /didn’t accept the key/.test(pfEl.textContent) && pfEl.querySelector('.pf-value').textContent === '$3,000.00', pfEl.textContent);
+  } finally {
+    win.fetch = realFetch;
+    app.setAppSetting('finnhubKey', '');
+    await sleep(200);
+  }
 }

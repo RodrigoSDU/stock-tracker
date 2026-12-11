@@ -48,6 +48,7 @@ import holdings from './app/widgets/holdings/holdings.js';
 import portfolio from './app/widgets/portfolio/portfolio.js';
 import { registerPortfolioSources } from './app/lib/sources.js';
 import * as live from './app/lib/live.js';
+import { startPrices, refreshPrices, KEY_SETTING } from './app/lib/prices.js';
 
 /** @type {import('./core/types.js').AppConfig} */
 export default {
@@ -107,7 +108,7 @@ export default {
    * Read them with api.getAppSetting(key).
    */
   settings: [
-    // { key: 'apiKey', label: 'API key', type: 'secret', default: '', hint: 'Stored on this device only.' },
+    { key: KEY_SETTING, label: 'Finnhub API key', type: 'secret', default: '', hint: 'For live prices: get a free key at finnhub.io. Stored on this device only; sent only to finnhub.io.' },
   ],
 
   /**
@@ -116,7 +117,9 @@ export default {
    * @param {import('./core/api.js').Api} api
    */
   setup(api) {
+    api.ui.loadCSS(new URL('./app/app.css', import.meta.url));
     registerPortfolioSources();      // portfolio numbers for stat tiles
-    /** @type {any} */ (api).portfolio = live;   // for tests and the console: api.portfolio.setQuotes({...})
+    startPrices();                   // live prices, once a Finnhub key is set
+    /** @type {any} */ (api).portfolio = { ...live, refreshPrices };   // for tests and the console
   },
 };

@@ -1,4 +1,4 @@
-/* Holdings styles ("hl-" prefix) and the buy form ("lf-"). */
+/* Holdings styles ("hl-" prefix). Shared styles: app/app.css. */
 
 .hl { height: 100%; display: flex; flex-direction: column; padding: 10px 12px 6px; gap: 4px; }
 
@@ -20,9 +20,6 @@
 .hl-total-sub { font-size: 0.74rem; color: var(--muted); }
 .hl-gain { font-size: 0.8rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 
-/* Gains and losses: colour plus the +/− sign, never colour alone */
-.is-up { color: var(--green); }
-.is-down { color: var(--red); }
 
 .hl-list {
   list-style: none; margin: 2px -6px 0; padding: 0;
@@ -80,10 +77,5 @@
 .hl-x-lot-note { font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
 .hl-x-lot-total { font-weight: 600; }
 
-/* ── Buy form ── */
-.lf { display: flex; flex-direction: column; }
-.lf-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.lf-error:empty { display: none; }
-.lf-error { margin-top: 4px; font-size: 0.8rem; color: var(--red); }
-.lf .input[aria-invalid] { border-color: var(--red); }
-.lf-total { margin: 4px 0 0; min-height: 1.3em; font-size: 0.88rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.hl-x-gain { font-weight: 600; }
+.hl-sub.is-unknown { color: color-mix(in oklch, var(--orange) 70%, var(--text)); }

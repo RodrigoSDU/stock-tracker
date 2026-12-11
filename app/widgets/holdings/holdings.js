@@ -13,7 +13,8 @@ import { icon } from '../../../core/ui/icons.js';
 import { button, segmented } from '../../../core/ui/form.js';
 import { openLotForm } from '../../lib/lot-form.js';
 import { money, sharePrice, percent, shareCount, direction } from '../../lib/portfolio.js';
-import { snapshot, subscribe } from '../../lib/live.js';
+import { snapshot, subscribe, getStatus } from '../../lib/live.js';
+import { refreshPrices } from '../../lib/prices.js';
 
 loadCSS(new URL('./holdings.css', import.meta.url));
 
@@ -57,6 +58,7 @@ export default {
 
     const render = () => {
       const { list: all, totals: t } = snapshot();
+      const { unknown } = getStatus();
       if (ctx.props.sort === 'symbol') all.sort((a, b) => a.symbol.localeCompare(b.symbol));
       count.textContent = all.length ? String(all.length) : '';
       empty.hidden = all.length > 0;
@@ -76,11 +78,12 @@ export default {
         h('span', { class: 'hl-sub' }, `${shareCount(p.shares)} sh · avg ${sharePrice(p.avgCost)}`)),
       h('span', { class: 'hl-right' },
         h('span', { class: 'hl-value' }, money(p.value ?? p.cost, { compact: true })),
-        change(p.gain, p.gainPct, 'hl-sub') || h('span', { class: 'hl-sub' }, 'cost'))))));
+        change(p.gain, p.gainPct, 'hl-sub')
+          || (unknown.includes(p.symbol) ? h('span', { class: 'hl-sub is-unknown' }, 'no price: check ticker') : h('span', { class: 'hl-sub' }, 'cost')))))));
     };
     render();
     ctx.onDestroy(subscribe(render));
-    return { update: render };
+    return { update: render, refresh: () => refreshPrices({ force: true }) };   // the header's refresh button
   },
 
   /** Full screen: every stock with its buys. */
