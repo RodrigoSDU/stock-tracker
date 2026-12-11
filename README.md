@@ -84,6 +84,7 @@ core/               the engine (don't edit in clones)
   canvas.js         renders widgets, grid overlay, infinite height, widget ctx
   interact.js       edit mode, long-press, drag, resize, auto-scroll, keyboard
   header.js picker.js settings.js theme.js backup.js api.js
+  backup-reminder.js backup-schedule.js   the optional "time to back up" banner
   ui/               h() DOM builder, icons, sheet, confirm, toast, form, charts, menu, announce
 styles/             tokens.css (colours, radii…) + component styles
 widgets/            sample widgets: note, counter (one or several on a tile), clock (any time zone), heading (full width), checklist (shared collections), stat (number + trend, app data sources), progress (ring toward a daily/weekly goal), countdown (days until a date, yearly), timer (countdown timer / stopwatch / Pomodoro), link (http/https only), calendar (month view, marks, app events), and _template/ (copy it to start a new one)
@@ -219,12 +220,14 @@ Series colours are the `--chart-1` to `--chart-8` tokens, used in a fixed order 
 - `headerButtons`: extra icon buttons: `{ id, icon, title, onClick(api) }`.
 - `defaultLayout`: widgets created on the very first launch, e.g. `[{ type: 'note', x: 0, y: 0, w: 4, h: 2, props: { title: 'Welcome' } }]`. Leave out `x`/`y` to stack them.
 - `refreshOnResume`: minutes away before widgets with `refresh()` reload on return (0 = never).
+- `backupReminder`: `{ days, firstDays, hasData }`. Shows a banner (Back up / Later) and a dot on Settings when the last backup is `days` old, or `firstDays` after data first appeared if there's never been one. Off by default (`days: 0`); turn it on if your app holds data people can't re-create.
 - `setup(api)`: runs once before the first render. `api` exposes:
   - `api.state`, `api.storage` (app storage), `api.widgets` (`add`, `remove`, `update`, `place`, `duplicate`, `lock`, `tidy`, `register`, `expand`, `refreshAll`)
   - `api.header.setSubtitle('3 due today')` and `api.header.setBadge('settings', 2)` (`true` for a dot, 0 to clear)
   - `api.data.collection(name)`: see below
   - `api.net.getJSON(url, options)`: see below
   - `api.every('minute', fn)`: shared, clock-aligned timer
+  - `api.backup.export()`, `api.backup.last()` (ms, 0 = never), `api.backup.checkReminder()`
   - the UI kit: `api.ui.h`, `openSheet`, `confirm`, `toast`, `form`, `icon`, `charts`, `menu` (popup menu), `announce` (screen-reader message)
 
 ### Collections (`core/data.js`)
@@ -260,10 +263,11 @@ Requests time out (10 s), retry network errors, 429s and 5xx responses twice wit
 
 ## Data and storage
 
-- Keys look like `<id>:layout`, `<id>:prefs`, `<id>:w/<widgetId>/…`, `<id>:t/<type>/…`, `<id>:app/…`, `<id>:data/<collection>` and `<id>:net/…` (fetch cache, not exported).
+- Keys look like `<id>:layout`, `<id>:prefs`, `<id>:w/<widgetId>/…`, `<id>:t/<type>/…`, `<id>:app/…`, `<id>:data/<collection>` `<id>:net/…` (fetch cache, not exported) and `<id>:meta/…` (this device's backup-reminder times, not exported).
 - Each value is saved as `{ v: version, data }`. If you change a saved shape, bump the version and add a migration (see `core/state.js`).
 - **Export** downloads every key for this app (secrets left out). **Import** checks the file, asks for confirmation, replaces the app's data and keeps this device's secrets. **Reset** deletes only this app's keys.
 - Nothing syncs between devices. Use export and import to move data.
+- Settings → Data shows when this device last made a backup. Importing a backup counts as one (its date).
 - The saved layout is checked on every load: broken items are dropped, positions are fitted to the grid and to each widget type's current size limits, and overlaps are removed.
 - All apps on `<you>.github.io` share one quota of about 5 MB. Settings → Storage shows this app's share and the total.
 

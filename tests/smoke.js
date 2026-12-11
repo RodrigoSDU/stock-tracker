@@ -707,6 +707,49 @@ async function main() {
     && mcItems.map((i) => i.count).join() === '0,6,0' && mcEl.querySelectorAll('.counter-value')[1].textContent === '6'
     && /Water: 6/.test(mcEl.querySelectorAll('.counter-hit')[1].getAttribute('aria-label')), JSON.stringify(mcItems));
 
+  // ── Backup reminder (turned on here; apps choose in app.config.js) ──
+  const prevReminder = app.config.backupReminder;
+  const metaKey = (k) => `${ID}:meta/${k}`;
+  localStorage.removeItem(metaKey('lastBackup'));
+  localStorage.removeItem(metaKey('backupSnooze'));
+  localStorage.removeItem(metaKey('dataSince'));
+  app.config.backupReminder = { days: 30, firstDays: 0 };
+  app.backup.checkReminder();
+  await sleep(100);
+  const banner = () => doc.querySelector('.backup-banner');
+  const settingsBadge = () => doc.querySelector('[data-id="settings"] .badge');
+  check('backup reminder: a banner and a dot on settings', !!banner() && /only in this browser/.test(banner().textContent)
+    && !!settingsBadge() && !settingsBadge().hasAttribute('hidden'), banner()?.textContent);
+  /** @type {HTMLElement} */ ([...banner().querySelectorAll('button')].find((b) => b.textContent === 'Later')).click();
+  await sleep(100);
+  check('"Later" hides it for a week', !banner() && JSON.parse(localStorage.getItem(metaKey('backupSnooze'))).data > Date.now() + 6 * 86_400_000);
+  localStorage.removeItem(metaKey('backupSnooze'));
+  app.backup.checkReminder();
+  await sleep(100);
+  // "Back up": catch the file instead of downloading it
+  /** @type {Blob | null} */
+  let exported = null;
+  const realCreate = win.URL.createObjectURL;
+  const realClick = win.HTMLAnchorElement.prototype.click;
+  win.URL.createObjectURL = (blob) => { exported = blob; return 'blob:zz-test'; };
+  win.HTMLAnchorElement.prototype.click = function () {};
+  try {
+    /** @type {HTMLElement} */ ([...banner().querySelectorAll('button')].find((b) => b.textContent === 'Back up')).click();
+    await sleep(100);
+  } finally {
+    win.URL.createObjectURL = realCreate;
+    win.HTMLAnchorElement.prototype.click = realClick;
+  }
+  await sleep(300);
+  const file = exported ? JSON.parse(await exported.text()) : null;
+  check('"Back up" exports, then the reminder goes', !banner() && app.backup.last() > Date.now() - 5000 && settingsBadge()?.hasAttribute('hidden') !== false
+    && !!file?.data?.layout && !Object.keys(file.data).some((k) => k.startsWith('meta/')),
+  `banner: ${!!banner()}, last: ${Date.now() - app.backup.last()}ms ago, badge hidden: ${settingsBadge()?.hasAttribute('hidden')}, keys: ${file ? Object.keys(file.data).join() : 'no file'}`);
+  app.config.backupReminder = prevReminder;
+  for (const k of ['lastBackup', 'backupSnooze', 'dataSince']) localStorage.removeItem(metaKey(k));
+  app.backup.checkReminder();
+  await sleep(100);
+
   // ── The app's own checks ──
   await appSmoke({ app, win, doc, $, check, sleep, byId, saved });
 

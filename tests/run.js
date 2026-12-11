@@ -6,6 +6,7 @@
 
 import { run } from './harness.js';
 import './grid.test.js';
+import './backup.test.js';
 import './storage.test.js';
 import './data.test.js';
 import './net.test.js';

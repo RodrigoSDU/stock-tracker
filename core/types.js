@@ -122,6 +122,7 @@
  * @property {{ type: string, x?: number, y?: number, w?: number, h?: number, props?: Record<string, any> }[]} [defaultLayout]
  *   widgets created on first launch only
  * @property {number} [refreshOnResume]   minutes away before widgets refresh on return (0 = never)
+ * @property {{ days: number, firstDays?: number, hasData?: () => boolean }} [backupReminder]   nudge to export (see core/backup-reminder.js)
  * @property {(api: import('./api.js').Api) => void} [setup]
  */
 

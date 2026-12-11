@@ -8,13 +8,14 @@
  * keeps the secrets already on this device.
  */
 
-import { listKeys, readEnvelope, writeEnvelope, clearAll, lockWrites } from './storage.js';
+import { listKeys, readEnvelope, writeEnvelope, write, clearAll, lockWrites } from './storage.js';
 import { flushAll } from './store.js';
 import { prefs, PREFS_VERSION } from './state.js';
 import { h } from './ui/dom.js';
 import { confirmDialog } from './ui/confirm.js';
 import { toast } from './ui/toast.js';
 import { validateBackup, BACKUP_FORMAT as FORMAT } from './backup-validate.js';
+import { noteBackup } from './backup-reminder.js';
 
 const MAX_BYTES = 10 * 1024 * 1024;
 
@@ -26,6 +27,7 @@ export function exportBackup(config) {
   const data = {};
   for (const key of listKeys()) {
     if (key.startsWith('net/')) continue; // network cache: re-fetchable, not worth backing up
+    if (key.startsWith('meta/')) continue; // this device's bookkeeping (backup reminder)
     const env = readEnvelope(key);
     if (env) data[key] = env;
   }
@@ -44,6 +46,7 @@ export function exportBackup(config) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   toast('Backup downloaded');
+  noteBackup();
 }
 
 export async function importBackup(file, config) {
@@ -84,7 +87,8 @@ export async function importBackup(file, config) {
   }
 
   clearAll();
-  for (const [key, env] of Object.entries(data)) writeEnvelope(key, env);
+  for (const [key, env] of Object.entries(data)) if (!key.startsWith('meta/')) writeEnvelope(key, env);
+  write('meta/lastBackup', Date.parse(payload.exportedAt) || Date.now());   // that file is a backup
   lockWrites();          // so nothing in memory overwrites the import before the reload
   location.reload();
 }
