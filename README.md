@@ -3,7 +3,9 @@
 A personal US stock portfolio tracker: add a ticker, share count and buy
 price; see value, gain and today's change with live prices from
 [Finnhub](https://finnhub.io) (bring your own free API key, stored only in
-your browser). Everything stays on your device.
+your browser). A value history chart (one point saved per trading day
+while the app is open) and an allocation donut show how it's doing and how
+it's split. Everything stays on your device.
 
 Built on [widget-baseline](https://github.com/RodrigoSDU/widget-baseline);
 the baseline's own documentation follows.

@@ -1,0 +1,19 @@
+/* Allocation ("al-" prefix) */
+
+.al { height: 100%; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.al-head { min-width: 0; }
+.al-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.al-note { font-size: 0.7rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.al-note:empty { display: none; }
+.al-chart { flex: 1; min-height: 0; }
+.al-chart[hidden], .al-empty[hidden] { display: none; }
+.al-empty { flex: 1; margin: 0; display: flex; align-items: center; font-size: 0.8rem; color: var(--muted); }
+
+/* Narrow (2 columns): no centre figure, a smaller ring, more room for the legend */
+@container widget (max-width: 260px) {
+  .al { padding: 8px 10px; }
+  .al .chart-overlay { display: none; }
+  .al .chart-donut { gap: 8px; }
+  .al .chart-donut .chart-svg { flex: 0 0 42%; }
+  .al .chart-legend { flex: 1 1 auto; font-size: 0.74rem; gap: 3px; }
+}

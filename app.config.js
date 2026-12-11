@@ -46,8 +46,11 @@ import timer from './widgets/timer/timer.js';
 import template from './widgets/_template/template.js';
 import holdings from './app/widgets/holdings/holdings.js';
 import portfolio from './app/widgets/portfolio/portfolio.js';
+import historyWidget from './app/widgets/history/history.js';
+import allocation from './app/widgets/allocation/allocation.js';
 import { registerPortfolioSources } from './app/lib/sources.js';
 import * as live from './app/lib/live.js';
+import { startHistory, history } from './app/lib/history-log.js';
 import { startPrices, refreshPrices, KEY_SETTING } from './app/lib/prices.js';
 
 /** @type {import('./core/types.js').AppConfig} */
@@ -59,7 +62,7 @@ export default {
   name: 'Stocks',
 
   /** Shown in Settings → About. Bump it when you ship. */
-  version: '0.1.0',
+  version: '0.2.0',
 
   grid: {
     /** Default column count; the user can change it in Settings. */
@@ -78,7 +81,7 @@ export default {
 
   /** Widget types available in the "Add widget" picker. */
   widgets: [
-    portfolio, holdings, stat, progress, heading, note, clock, link, checklist, calendar,
+    portfolio, holdings, historyWidget, allocation, stat, progress, heading, note, clock, link, checklist, calendar,
     ...[counter, countdown, timer, template].map((w) => ({ ...w, hidden: true })),
   ],
 
@@ -89,7 +92,9 @@ export default {
   defaultLayout: [
     { type: 'portfolio', x: 0, y: 0, w: 4, h: 1 },
     { type: 'holdings', x: 0, y: 1, w: 4, h: 3 },
-    { type: 'clock', x: 0, y: 4, w: 2, h: 1, props: { title: 'New York', tz: 'America/New_York' } },
+    { type: 'history', x: 0, y: 4, w: 4, h: 2 },
+    { type: 'allocation', x: 0, y: 6, w: 2, h: 2 },
+    { type: 'clock', x: 2, y: 6, w: 2, h: 1, props: { title: 'New York', tz: 'America/New_York' } },
   ],
 
   /** Minutes away after which widgets with a refresh() hook reload on return (0 = never). */
@@ -120,6 +125,7 @@ export default {
     api.ui.loadCSS(new URL('./app/app.css', import.meta.url));
     registerPortfolioSources();      // portfolio numbers for stat tiles
     startPrices();                   // live prices, once a Finnhub key is set
-    /** @type {any} */ (api).portfolio = { ...live, refreshPrices };   // for tests and the console
+    startHistory();                  // one value snapshot a day, for the history chart
+    /** @type {any} */ (api).portfolio = { ...live, refreshPrices, history };   // for tests and the console
   },
 };

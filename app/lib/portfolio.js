@@ -142,12 +142,16 @@ export function totals(list) {
 /* ── Formatting ───────────────────────────────────────────────────────── */
 
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
-const usdCompact = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 1 });
+const usdWhole = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+const usdCompact = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 1 });
 
-/** "$1,234.56"; `signed` adds "+" to gains; `compact` gives "$1.2M" for big numbers. */
-export function money(n, { signed = false, compact = false } = {}) {
+/**
+ * "$1,234.56"; `signed` adds "+" to gains; `compact` gives "$1.2M" for big
+ * numbers; `whole` drops the cents ("$1,235", for small print).
+ */
+export function money(n, { signed = false, compact = false, whole = false } = {}) {
   if (n === null || n === undefined || !Number.isFinite(n)) return '—';
-  const text = (compact && Math.abs(n) >= 100_000 ? usdCompact : usd).format(Math.abs(n));
+  const text = (compact && Math.abs(n) >= 100_000 ? usdCompact : whole ? usdWhole : usd).format(Math.abs(n));
   return `${n < 0 ? '−' : signed && n > 0 ? '+' : ''}${text}`;
 }
 
@@ -169,3 +173,25 @@ export const shareCount = (n) => n.toLocaleString('en-US', { maximumFractionDigi
 
 /** 'up' | 'down' | 'flat' for colouring a change (amounts are already rounded to cents). */
 export const direction = (n) => (n === null || n === undefined || !Number.isFinite(n) || n === 0 ? 'flat' : n > 0 ? 'up' : 'down');
+
+/* ── Allocation ───────────────────────────────────────────────────────── */
+
+/**
+ * Parts of the portfolio for a donut. By value when asked and every stock
+ * has a price, by cost otherwise (mixing the two would mislead).
+ * Parts follow `order` (symbols in the order they were first added), so
+ * each stock keeps its colour as sizes change.
+ * @param {Position[]} list
+ * @param {readonly string[]} order  symbols, first-added first (duplicates fine)
+ * @param {'value' | 'cost'} [want]
+ */
+export function allocation(list, order, want = 'value') {
+  const basis = want === 'value' && list.length && list.every((p) => p.value !== null) ? 'value' : 'cost';
+  const rank = new Map();
+  for (const s of order) if (!rank.has(s)) rank.set(s, rank.size);
+  const parts = list
+    .map((p) => ({ label: p.symbol, value: basis === 'value' ? p.value : p.cost }))
+    .filter((p) => p.value > 0)
+    .sort((a, b) => (rank.get(a.label) ?? Infinity) - (rank.get(b.label) ?? Infinity) || a.label.localeCompare(b.label));
+  return { basis, parts, total: cents(parts.reduce((s, p) => s + p.value, 0)) };
+}

@@ -1,0 +1,31 @@
+/* Value history ("hi-" prefix). Gain colour always comes with its +/− sign. */
+
+.hi { height: 100%; padding: 10px 14px 8px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.hi-head { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+.hi-figures { flex: 1; min-width: 0; }
+.hi-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hi-big { font-size: 1.35rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hi-big.is-up { color: var(--green); }
+.hi-big.is-down { color: var(--red); }
+.hi-sub { font-size: 0.74rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.hi-ranges { display: flex; gap: 2px; flex-shrink: 0; background: var(--surface-hi); border-radius: 8px; padding: 2px; }
+.hi-range {
+  min-width: 30px; height: 24px; padding: 0 6px; border: none; border-radius: 6px;
+  background: none; color: var(--muted); font-size: 0.72rem; font-weight: 650;
+}
+.hi-range[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
+
+.hi-chart { flex: 1; min-height: 0; }
+.hi-chart[hidden], .hi-axis[hidden], .hi-empty[hidden] { display: none; }
+.hi-axis { display: flex; justify-content: space-between; font-size: 0.68rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.hi-empty { flex: 1; margin: 0; display: flex; align-items: center; font-size: 0.8rem; color: var(--muted); }
+
+/* Narrow (2 columns): ranges under the figures */
+@container widget (max-width: 260px) {
+  .hi { padding: 8px 10px 6px; gap: 4px; }
+  .hi-head { flex-direction: column; gap: 4px; }
+  .hi-ranges { align-self: stretch; }
+  .hi-range { flex: 1; min-width: 0; }
+  .hi-big { font-size: 1.15rem; }
+}

@@ -1,3 +1,5 @@
+import { tradingDay } from '../lib/history.js';
+
 /*
  * The app's own end-to-end checks, run by tests/smoke.js after the
  * baseline's, against the same running app (a zz-test- namespace).
@@ -121,7 +123,50 @@ export default async function appSmoke(t) {
   `${JSON.stringify(st2p)} ${$(`[data-id="${st2.id}"]`).textContent}`);
   win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   await sleep(300);
+
+  // ── Value history and allocation (prices: ZZZT at $120, 20 shares, cost $3,000) ──
+  const hist = app.portfolio.history;
+  const today = tradingDay(Date.now());
+  check('today’s value is saved once every stock has a price', hist.size === 1 && hist.all()[0].id === today
+    && hist.all()[0].value === 2400 && hist.all()[0].cost === 3000, JSON.stringify(hist.all()));
+  const hi = app.widgets.add('history');
+  const al = app.widgets.add('allocation');
+  await sleep(450);
+  const hiEl = /** @type {HTMLElement} */ ($(`[data-id="${hi.id}"]`));
+  const alEl = /** @type {HTMLElement} */ ($(`[data-id="${al.id}"]`));
+  check('one saved day: the history says what comes next', /Today’s value is saved/.test(hiEl.textContent) && hiEl.querySelector('.hi-chart').hasAttribute('hidden'), hiEl.textContent);
+  // An earlier day, made up: $2,000 worth, $2,500 paid. Since then: $500 added, market −$100.
+  const earlier = new Date(Date.now() - 10 * 86_400_000);
+  hist.add({ id: tradingDay(earlier.getTime()), value: 2000, cost: 2500 });
+  await sleep(300);
+  check('history: the gain leaves out money added', /Gain, past 3 months/.test(hiEl.textContent)
+    && hiEl.querySelector('.hi-big').textContent === '−$100.00' && hiEl.querySelector('.hi-big.is-down') !== null
+    && /Value \$2,400 · \+\$500 added/.test(hiEl.textContent) && !hiEl.querySelector('.hi-chart').hasAttribute('hidden')
+    && hiEl.querySelectorAll('.hi-chart path').length >= 1, hiEl.textContent);
+  /** @type {HTMLElement} */ ([...hiEl.querySelectorAll('.hi-range')].find((b) => b.textContent === '1M')).click();
+  await sleep(450);
+  check('history ranges', app.widgets.get(hi.id).props.range === '1m' && /Gain, past month/.test(hiEl.textContent)
+    && hiEl.querySelector('.hi-range[aria-pressed="true"]')?.textContent === '1M', hiEl.textContent);
+  check('allocation by value', /Allocation · value/.test(alEl.textContent) && /\$2,400/.test(alEl.querySelector('.chart-center').textContent)
+    && /1 stock/.test(alEl.textContent), alEl.textContent);
   app.portfolio.setQuotes({});
+  await sleep(450);
+  check('allocation falls back to cost without prices; the history keeps its days', /Allocation · cost/.test(alEl.textContent)
+    && /By cost until every stock has a price/.test(alEl.textContent) && /\$3,000/.test(alEl.querySelector('.chart-center').textContent)
+    && hist.size === 2 && hist.get(today).value === 2400, alEl.textContent);
+  // Clear history from the tile's settings (asks first)
+  /** @type {HTMLElement} */ ($(`[data-id="${hi.id}"] .widget-cfg`)).click();
+  await sleep(300);
+  /** @type {HTMLElement} */ ([...sheetTop().querySelectorAll('button')].find((b) => b.textContent.trim() === 'Clear history')).click();
+  await sleep(300);
+  check('clearing history asks first', hist.size === 2 && /2 saved days will be deleted/.test(sheetTop().textContent), sheetTop().textContent);
+  clickAction(sheetTop(), 'Clear');
+  await sleep(300);
+  check('history cleared', hist.size === 0, String(hist.size));
+  win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await sleep(300);
+  app.widgets.remove(hi.id);
+  app.widgets.remove(al.id);
   await sleep(300);
 
   // ── Live prices. Finnhub is replaced by a fake here: no request leaves the test. ──
