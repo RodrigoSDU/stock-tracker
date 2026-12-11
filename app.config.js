@@ -48,6 +48,9 @@ import holdings from './app/widgets/holdings/holdings.js';
 import portfolio from './app/widgets/portfolio/portfolio.js';
 import historyWidget from './app/widgets/history/history.js';
 import allocation from './app/widgets/allocation/allocation.js';
+import watchlistWidget from './app/widgets/watchlist/watchlist.js';
+import { lots } from './app/lib/store.js';
+import { watchlist } from './app/lib/watchlist.js';
 import { registerPortfolioSources } from './app/lib/sources.js';
 import * as live from './app/lib/live.js';
 import { startHistory, history } from './app/lib/history-log.js';
@@ -62,7 +65,7 @@ export default {
   name: 'Stocks',
 
   /** Shown in Settings → About. Bump it when you ship. */
-  version: '0.2.0',
+  version: '0.3.0',
 
   grid: {
     /** Default column count; the user can change it in Settings. */
@@ -81,7 +84,7 @@ export default {
 
   /** Widget types available in the "Add widget" picker. */
   widgets: [
-    portfolio, holdings, historyWidget, allocation, stat, progress, heading, note, clock, link, checklist, calendar,
+    portfolio, holdings, historyWidget, allocation, watchlistWidget, stat, progress, heading, note, clock, link, checklist, calendar,
     ...[counter, countdown, timer, template].map((w) => ({ ...w, hidden: true })),
   ],
 
@@ -94,7 +97,8 @@ export default {
     { type: 'holdings', x: 0, y: 1, w: 4, h: 3 },
     { type: 'history', x: 0, y: 4, w: 4, h: 2 },
     { type: 'allocation', x: 0, y: 6, w: 2, h: 2 },
-    { type: 'clock', x: 2, y: 6, w: 2, h: 1, props: { title: 'New York', tz: 'America/New_York' } },
+    { type: 'watchlist', x: 2, y: 6, w: 2, h: 2 },
+    { type: 'clock', x: 0, y: 8, w: 2, h: 1, props: { title: 'New York', tz: 'America/New_York' } },
   ],
 
   /** Minutes away after which widgets with a refresh() hook reload on return (0 = never). */
@@ -108,7 +112,9 @@ export default {
    * Browsers can clear a site's storage (Safari: after 7 days without a
    * visit), so apps that hold data people can't re-create should turn it on.
    */
-  backupReminder: { days: 0, firstDays: 3 },
+  // Holdings are typed in by hand and can't be re-created: remind after
+  // 2 days with stocks and no backup, then monthly.
+  backupReminder: { days: 30, firstDays: 2, hasData: () => lots.size > 0 },
 
   /**
    * Extra header buttons, placed before the built-in ones.
@@ -136,6 +142,7 @@ export default {
     registerPortfolioSources();      // portfolio numbers for stat tiles
     startPrices();                   // live prices, once a Finnhub key is set
     startHistory();                  // one value snapshot a day, for the history chart
-    /** @type {any} */ (api).portfolio = { ...live, refreshPrices, history };   // for tests and the console
+    lots.subscribe(() => api.backup.checkReminder());   // the first stock starts the backup clock
+    /** @type {any} */ (api).portfolio = { ...live, refreshPrices, history, watchlist };   // for tests and the console
   },
 };

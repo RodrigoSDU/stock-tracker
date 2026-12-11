@@ -40,20 +40,21 @@ export default {
     el.append(root);
 
     const render = () => {
-      const { totals: t } = snapshot();
+      const { list, totals: t } = snapshot();
       const priced = t.value !== null;
-      const asOf = priced ? Math.max(...snapshot().list.map((p) => p.quoteAt || 0)) : 0;
+      const asOf = priced ? Math.max(...list.map((p) => p.quoteAt || 0)) : 0;
       const metrics = h('div', { class: 'pf-metrics' },
         priced && t.dayChange !== null ? metric('Today', t.dayChange, t.dayPct) : null,
         priced ? metric('Total gain', t.gain, t.gainPct) : null,
         priced && ctx.props.showCost ? metric('Cost', t.cost, undefined, { signed: false }) : null);   // unpriced: the big number is the cost
       const st = getStatus();
+      const unknown = st.unknown.filter((s) => list.some((p) => p.symbol === s));   // not watchlist-only tickers
       const setup = (text) => h('button', { class: 'pf-note pf-setup', type: 'button', onClick: () => openPriceSetup() }, text);
       const note = !t.positions ? h('div', { class: 'pf-note' }, 'Add stocks in Holdings.')
         : st.state === 'nokey' && !priced ? setup('Set up live prices →')
           : st.state === 'error' ? (/key/i.test(st.message) ? setup(st.message) : h('div', { class: 'pf-note is-warn' }, st.message))
             : !priced ? h('div', { class: 'pf-note' }, 'Getting prices…')
-              : st.unknown.length ? h('div', { class: 'pf-note is-warn' }, `No price for ${st.unknown.join(', ')}.`)
+              : unknown.length ? h('div', { class: 'pf-note is-warn' }, `No price for ${unknown.join(', ')}.`)
                 : t.priced < t.positions ? h('div', { class: 'pf-note' }, `${t.priced} of ${t.positions} stocks priced.`)
                   : asOf ? h('div', { class: 'pf-note' }, `${marketOpen() ? 'Prices as of' : 'Market closed · prices as of'} ${time(asOf)}${st.state === 'nokey' ? ' · live prices off' : ''}`)
                     : null;

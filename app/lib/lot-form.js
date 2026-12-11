@@ -14,7 +14,7 @@ import { validateLot, shareCount, sharePrice, money } from './portfolio.js';
 let uid = 0;
 
 /** A labelled input with a line for its error message. */
-function input(label, attrs, hint = '') {
+export function input(label, attrs, hint = '') {
   const id = `lf-${++uid}`;
   const el = /** @type {HTMLInputElement} */ (h('input', { id, class: 'input', autocomplete: 'off', spellcheck: false, ...attrs }));
   const error = h('div', { class: 'lf-error', id: `${id}-err`, role: 'alert' });

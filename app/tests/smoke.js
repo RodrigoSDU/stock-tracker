@@ -124,6 +124,10 @@ export default async function appSmoke(t) {
   win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   await sleep(300);
 
+  // ── Backup reminder: on in this app, counted from the first stock ──
+  check('backup reminder is on, and stocks count as data', app.config.backupReminder.days > 0 && app.config.backupReminder.hasData() === true
+    && JSON.parse(localStorage.getItem(`${ID}:meta/dataSince`) || 'null')?.data > 0);
+
   // ── Value history and allocation (prices: ZZZT at $120, 20 shares, cost $3,000) ──
   const hist = app.portfolio.history;
   const today = tradingDay(Date.now());
@@ -172,7 +176,10 @@ export default async function appSmoke(t) {
   // ── Live prices. Finnhub is replaced by a fake here: no request leaves the test. ──
   const calls = [];
   let httpStatus = 200;
-  const fake = { ZZZT: { c: 150, d: 10, dp: 7.14, h: 151, l: 140, o: 141, pc: 140, t: 1796913000 } };
+  const fake = {
+    ZZZT: { c: 150, d: 10, dp: 7.14, h: 151, l: 140, o: 141, pc: 140, t: 1796913000 },
+    ZZZW: { c: 50, d: -2, dp: -3.85, h: 53, l: 49, o: 52, pc: 52, t: 1796913000 },
+  };
   const realFetch = win.fetch;
   win.fetch = async (url, init) => {
     calls.push({ url: String(url), init });
@@ -221,6 +228,41 @@ export default async function appSmoke(t) {
     check('an unknown ticker is pointed out', calls.some((c) => /symbol=ZZZU/.test(c.url))
       && /no price: check ticker/.test([...hlEl.querySelectorAll('.hl-row')].find((r) => /ZZZU/.test(r.textContent))?.textContent || '')
       && /No price for ZZZU/.test(pfEl.textContent), pfEl.textContent);
+
+    // ── Watchlist: a ticker you don't own gets a price too ──
+    const wl = app.widgets.add('watchlist');
+    await sleep(450);
+    const wlEl = /** @type {HTMLElement} */ ($(`[data-id="${wl.id}"]`));
+    check('watchlist starts empty', /Add tickers to follow their price/.test(wlEl.textContent) && wlEl.querySelectorAll('.wl-row').length === 0, wlEl.textContent);
+    /** @type {HTMLElement} */ (wlEl.querySelector('[aria-label="Watch a ticker"]')).click();
+    await sleep(300);
+    sheet = sheetTop();
+    const wIn = /** @type {HTMLInputElement} */ (sheet.querySelector('input'));
+    wIn.value = 'zzzt zz';
+    wIn.dispatchEvent(new win.Event('input', { bubbles: true }));
+    clickAction(sheet, 'Add');
+    await sleep(100);
+    check('watchlist refuses a bad ticker', sheet.isConnected && /Enter a US ticker/.test(sheet.textContent) && app.portfolio.watchlist.size === 0);
+    wIn.value = 'zzzw';
+    wIn.dispatchEvent(new win.Event('input', { bubbles: true }));
+    clickAction(sheet, 'Add');
+    await sleep(800);
+    const wRow = () => /** @type {HTMLElement | undefined} */ ([...wlEl.querySelectorAll('.wl-row')].find((r) => /ZZZW/.test(r.textContent)));
+    check('a watched ticker is fetched and shown with today’s move', !sheet.isConnected && app.portfolio.watchlist.all()[0]?.symbol === 'ZZZW'
+      && calls.some((c) => /symbol=ZZZW/.test(c.url)) && /\$50\.00/.test(wRow()?.textContent || '') && wRow()?.querySelector('.wl-move.is-down')?.textContent === '−3.85%'
+      && !/ZZZW/.test(pfEl.textContent) && hlEl.querySelectorAll('.hl-row').length === 2, wlEl.textContent);
+    app.widgets.update(wl.id, { include: 'all' });
+    await sleep(300);
+    check('“Watchlist + my stocks” adds the stocks you own', /ZZZT/.test(wlEl.textContent) && wlEl.querySelectorAll('.wl-row').length === 3, wlEl.textContent);
+    wRow().click();
+    await sleep(300);
+    sheet = sheetTop();
+    check('ticker details', /Previous close\$52\.00/.test(sheet.textContent), sheet.textContent);
+    clickAction(sheet, 'Remove');
+    await sleep(300);
+    check('removed from the watchlist', app.portfolio.watchlist.size === 0 && !wRow());
+    app.widgets.remove(wl.id);
+    await sleep(200);
 
     // The key stops working: a clear message, the last prices stay
     httpStatus = 401;

@@ -4,3 +4,4 @@
 import './portfolio.test.js';
 import './market.test.js';
 import './history.test.js';
+import './watchlist.test.js';

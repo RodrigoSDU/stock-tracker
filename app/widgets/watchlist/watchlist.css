@@ -1,0 +1,62 @@
+/* Watchlist ("wl-" prefix). Up/down: colour plus the +/− sign. */
+
+.wl { height: 100%; display: flex; flex-direction: column; min-width: 0; padding: 8px 0 6px; }
+.wl-head { display: flex; align-items: center; gap: 6px; padding: 0 8px 4px 14px; min-height: 24px; }
+.wl-title { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); }
+.wl-count { font-size: 0.72rem; color: var(--muted); flex: 1; }
+.wl-icon-btn {
+  width: 32px; height: 32px; display: grid; place-items: center; border: none; border-radius: 8px;
+  background: none; color: var(--muted);
+}
+.wl-icon-btn:hover { background: var(--surface-hi); color: var(--text); }
+
+.wl-list { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.wl-list[hidden] { display: none; }
+.wl-list li + li .wl-row { border-top: 1px solid var(--border); }
+.wl-row {
+  width: 100%; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 14px;
+  border: none; background: none; color: var(--text); text-align: left; font-variant-numeric: tabular-nums;
+}
+.wl-row:hover { background: var(--surface-hi); }
+.wl-symbol { flex: 1; min-width: 0; font-weight: 700; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wl-owned { color: var(--accent); margin-left: 4px; }
+.wl-right { display: flex; align-items: baseline; gap: 8px; flex-shrink: 0; }
+.wl-price { font-size: 0.88rem; font-weight: 600; }
+.wl-move { font-size: 0.76rem; font-weight: 600; color: var(--muted); min-width: 4.2em; text-align: right; }
+.wl-move.is-up { color: var(--green); }
+.wl-move.is-down { color: var(--red); }
+
+.wl-note { padding: 4px 14px 0; font-size: 0.75rem; color: var(--muted); }
+.wl-note[hidden] { display: none; }
+.wl-note .is-warn { color: color-mix(in oklch, var(--orange) 70%, var(--text)); }
+.wl-list[hidden] + .wl-note { flex: 1; display: flex; align-items: center; }
+.wl-setup {
+  padding: 0; border: none; background: none; text-align: left;
+  color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; font-size: inherit;
+}
+
+/* Narrow: price above the change */
+@container widget (max-width: 200px) {
+  .wl-right { flex-direction: column; align-items: flex-end; gap: 0; }
+}
+
+/* One row tall: a ticker strip that scrolls sideways */
+@container widget (max-height: 110px) {
+  .wl { flex-direction: row; align-items: stretch; padding: 0; }
+  .wl-head { order: 2; flex-direction: column; justify-content: center; padding: 0 6px; }
+  .wl-title, .wl-count { display: none; }
+  .wl-list { display: flex; overflow-x: auto; overflow-y: hidden; }
+  .wl-list li { flex-shrink: 0; }
+  .wl-list li + li .wl-row { border-top: none; border-left: 1px solid var(--border); }
+  .wl-row { height: 100%; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; padding: 6px 14px; }
+  .wl-symbol { flex: none; }
+  .wl-right { flex-direction: column; align-items: flex-start; gap: 0; }
+  .wl-move { text-align: left; min-width: 0; }
+  .wl-note { align-self: center; flex: 1; padding: 0 14px; }
+  .wl-list[hidden] + .wl-note { display: block; }
+}
+
+/* Details sheet */
+.wl-d { display: flex; flex-direction: column; gap: 8px; }
+.wl-d-row { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
+.wl-d-row span { color: var(--muted); }

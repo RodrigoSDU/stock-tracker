@@ -5,7 +5,8 @@ price; see value, gain and today's change with live prices from
 [Finnhub](https://finnhub.io) (bring your own free API key, stored only in
 your browser). A value history chart (one point saved per trading day
 while the app is open) and an allocation donut show how it's doing and how
-it's split. Everything stays on your device.
+it's split. A watchlist follows tickers you don't own. Everything stays on
+your device, and the app reminds you to download a backup (Settings → Data).
 
 Built on [widget-baseline](https://github.com/RodrigoSDU/widget-baseline);
 the baseline's own documentation follows.

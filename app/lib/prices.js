@@ -6,7 +6,8 @@
  *   never in backups, never in this repository. It is sent only to
  *   finnhub.io, in the quote URL (Finnhub's way; its CORS rules don't
  *   allow the header alternative), with no cookies and no referrer.
- * - Only ticker symbols are sent. Share counts and prices never leave the device.
+ * - Only ticker symbols are sent (holdings and watchlist). Share counts and
+ *   prices never leave the device.
  * - finnhub.io is the only outside address the app may talk to (connect-src
  *   in index.html).
  *
@@ -25,6 +26,10 @@ import { every } from '../../core/time.js';
 import { getJSON } from '../../core/net.js';
 import { setQuotes, getQuotes, setStatus, getStatus, heldSymbols, subscribe } from './live.js';
 import { marketOpen, refreshDue, parseQuote, quoteUrl } from './market.js';
+import { watchlist, watchedSymbols } from './watchlist.js';
+
+/** Every ticker that needs a price: holdings, then the watchlist. */
+export const wantedSymbols = () => [...new Set([...heldSymbols(), ...watchedSymbols()])];
 
 export const KEY_SETTING = 'finnhubKey';
 const CONCURRENCY = 3;
@@ -61,7 +66,7 @@ function describe(err) {
 export function refreshPrices({ force = false, onlyMissing = false } = {}) {
   if (running) return running;
   const key = keyOf();
-  const held = heldSymbols();
+  const held = wantedSymbols();
   if (!key) { setStatus({ state: 'nokey', message: '' }); return Promise.resolve(); }
   if (!held.length) return Promise.resolve();
   const have = getQuotes();
@@ -89,7 +94,7 @@ export function refreshPrices({ force = false, onlyMissing = false } = {}) {
 
     const now = Date.now();
     if (Object.keys(got).length) {
-      // Keep only stocks still held; add what came in.
+      // Keep only stocks still held or watched; add what came in.
       const kept = Object.fromEntries(Object.entries({ ...getQuotes(), ...got }).filter(([s]) => held.includes(s)));
       setQuotes(kept);
       store.set('quotes', { quotes: kept, fetchedAt: now });
@@ -115,7 +120,7 @@ export function startPrices() {
 
   const tick = () => {
     if (!keyOf()) return;
-    const held = heldSymbols();
+    const held = wantedSymbols();
     const have = getQuotes();
     const unknown = getStatus().unknown;
     const missing = held.some((s) => !have[s] && !unknown.includes(s));
@@ -133,14 +138,16 @@ export function startPrices() {
     if (k) { setStatus({ unknown: [] }); refreshPrices({ force: true }); } else setStatus({ state: 'nokey', message: '' });
   });
 
-  // A stock added (or removed): fetch what's missing soon.
-  let lastHeld = heldSymbols().join();
-  subscribe(() => {
-    const now = heldSymbols().join();
+  // A stock added (or removed), here or on the watchlist: fetch what's missing soon.
+  let lastHeld = wantedSymbols().join();
+  const onChange = () => {
+    const now = wantedSymbols().join();
     if (now === lastHeld) return;
     lastHeld = now;
     queueMicrotask(tick);
-  });
+  };
+  subscribe(onChange);
+  watchlist.subscribe(onChange);
 
   every('minute', tick);
   setTimeout(tick, 300);   // shortly after startup
