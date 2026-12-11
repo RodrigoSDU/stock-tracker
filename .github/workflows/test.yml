@@ -24,10 +24,11 @@ jobs:
         run: node tests/run.js
 
       - name: Smoke test (headless Chrome)
+        # Virtual time: it runs faster than real time. Apps add their own checks (app/tests/smoke.js), so leave room.
         run: |
           python3 -m http.server 8000 --bind 127.0.0.1 > /dev/null 2>&1 &
           for i in $(seq 1 20); do curl -sf http://127.0.0.1:8000/ > /dev/null && break; sleep 0.5; done
           google-chrome --headless=new --no-sandbox --disable-gpu --window-size=900,1100 \
-            --virtual-time-budget=60000 --dump-dom http://127.0.0.1:8000/tests/smoke.html > smoke-result.html
+            --virtual-time-budget=180000 --dump-dom http://127.0.0.1:8000/tests/smoke.html > smoke-result.html
           sed -n '/<pre id="out">/,/<\/pre>/p' smoke-result.html
           grep -q 'SMOKE: PASS' smoke-result.html
