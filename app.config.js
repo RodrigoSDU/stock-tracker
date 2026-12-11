@@ -45,6 +45,9 @@ import countdown from './widgets/countdown/countdown.js';
 import timer from './widgets/timer/timer.js';
 import template from './widgets/_template/template.js';
 import holdings from './app/widgets/holdings/holdings.js';
+import portfolio from './app/widgets/portfolio/portfolio.js';
+import { registerPortfolioSources } from './app/lib/sources.js';
+import * as live from './app/lib/live.js';
 
 /** @type {import('./core/types.js').AppConfig} */
 export default {
@@ -74,7 +77,7 @@ export default {
 
   /** Widget types available in the "Add widget" picker. */
   widgets: [
-    holdings, stat, progress, heading, note, clock, link, checklist, calendar,
+    portfolio, holdings, stat, progress, heading, note, clock, link, checklist, calendar,
     ...[counter, countdown, timer, template].map((w) => ({ ...w, hidden: true })),
   ],
 
@@ -83,8 +86,9 @@ export default {
    * { type, x?, y?, w?, h?, props? }: omit x/y to stack them top to bottom.
    */
   defaultLayout: [
-    { type: 'holdings', x: 0, y: 0, w: 4, h: 3 },
-    { type: 'clock', x: 0, y: 3, w: 2, h: 1, props: { title: 'New York', tz: 'America/New_York' } },
+    { type: 'portfolio', x: 0, y: 0, w: 4, h: 1 },
+    { type: 'holdings', x: 0, y: 1, w: 4, h: 3 },
+    { type: 'clock', x: 0, y: 4, w: 2, h: 1, props: { title: 'New York', tz: 'America/New_York' } },
   ],
 
   /** Minutes away after which widgets with a refresh() hook reload on return (0 = never). */
@@ -111,5 +115,8 @@ export default {
    * (e.g. import and call something from app/).
    * @param {import('./core/api.js').Api} api
    */
-  setup(api) {},
+  setup(api) {
+    registerPortfolioSources();      // portfolio numbers for stat tiles
+    /** @type {any} */ (api).portfolio = live;   // for tests and the console: api.portfolio.setQuotes({...})
+  },
 };

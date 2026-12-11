@@ -11,17 +11,15 @@ import { h, loadCSS, append } from '../../../core/ui/dom.js';
 const fill = (el, ...children) => { el.replaceChildren(); append(el, children); };
 import { icon } from '../../../core/ui/icons.js';
 import { button, segmented } from '../../../core/ui/form.js';
-import { lots } from '../../lib/store.js';
 import { openLotForm } from '../../lib/lot-form.js';
-import { positions, totals, money, sharePrice, percent, shareCount, direction } from '../../lib/portfolio.js';
+import { money, sharePrice, percent, shareCount, direction } from '../../lib/portfolio.js';
+import { snapshot, subscribe } from '../../lib/live.js';
 
 loadCSS(new URL('./holdings.css', import.meta.url));
 
 /** Which stock the full-screen view scrolls to (set just before ctx.expand()). */
 const openOn = new Map();
 
-/** Quotes come with live prices (a later step); until then everything shows cost. */
-const quotes = () => ({});
 
 /** "+$600.00 (+25.00%)" with an up/down class, or null without a price. */
 function change(amount, pct, cls) {
@@ -58,9 +56,8 @@ export default {
       h('div', { class: 'hl-head' }, h('span', { class: 'hl-title' }, 'Holdings'), count, add, open), total, list, empty));
 
     const render = () => {
-      const all = positions(lots.all(), quotes());
+      const { list: all, totals: t } = snapshot();
       if (ctx.props.sort === 'symbol') all.sort((a, b) => a.symbol.localeCompare(b.symbol));
-      const t = totals(all);
       count.textContent = all.length ? String(all.length) : '';
       empty.hidden = all.length > 0;
       list.hidden = total.hidden = all.length === 0;
@@ -82,7 +79,7 @@ export default {
         change(p.gain, p.gainPct, 'hl-sub') || h('span', { class: 'hl-sub' }, 'cost'))))));
     };
     render();
-    ctx.onDestroy(lots.subscribe(render));
+    ctx.onDestroy(subscribe(render));
     return { update: render };
   },
 
@@ -94,8 +91,7 @@ export default {
     el.append(body);
 
     const render = () => {
-      const all = positions(lots.all(), quotes());
-      const t = totals(all);
+      const { list: all, totals: t } = snapshot();
       fill(body,
         h('div', { class: 'hl-x-summary' },
           h('div', null, h('div', { class: 'hl-x-label' }, 'Total cost'), h('div', { class: 'hl-x-big' }, money(t.cost))),
@@ -105,7 +101,10 @@ export default {
         all.map((p) => h('section', { class: 'hl-x-pos', id: `hl-${ctx.id}-${p.symbol}` },
           h('div', { class: 'hl-x-pos-head' },
             h('h3', null, p.symbol),
-            h('span', { class: 'hl-x-pos-sum' }, `${shareCount(p.shares)} shares · avg ${sharePrice(p.avgCost)} · cost ${money(p.cost)}`),
+            h('span', { class: 'hl-x-pos-sum' },
+              `${shareCount(p.shares)} shares · avg ${sharePrice(p.avgCost)} · cost ${money(p.cost)}`,
+              p.value === null ? null : ` · now ${sharePrice(p.price)}, value ${money(p.value)} `,
+              change(p.gain, p.gainPct, 'hl-x-gain')),
             h('button', {
               class: 'hl-icon-btn', type: 'button', 'aria-label': `Add a ${p.symbol} buy`, title: `Add a ${p.symbol} buy`,
               onClick: () => openLotForm({ symbol: p.symbol }),
@@ -121,7 +120,7 @@ export default {
           icon('edit', { size: 14 }))))))));
     };
     render();
-    ctx.onDestroy(lots.subscribe(render));
+    ctx.onDestroy(subscribe(render));
     if (focus) requestAnimationFrame(() => el.querySelector(`#hl-${ctx.id}-${CSS.escape(focus)}`)?.scrollIntoView({ block: 'start' }));
     return { update: render };
   },

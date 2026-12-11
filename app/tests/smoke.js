@@ -83,4 +83,43 @@ export default async function appSmoke(t) {
   check('deleting a buy asks first, then removes it', savedLots().length === 1 && /20 sh/.test(hlEl.querySelector('.hl-row').textContent));
   win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   await sleep(400);
+
+  // ── Portfolio summary and stat tiles, before and after prices ──
+  // Made-up prices through the test hook (live prices come from the price service).
+  const pf = app.widgets.add('portfolio');
+  const st = app.widgets.add('stat', { props: { source: 'portfolio-value', label: '', format: 'currency', better: 'up' } });
+  await sleep(450);
+  const pfEl = /** @type {HTMLElement} */ ($(`[data-id="${pf.id}"]`));
+  const stEl = /** @type {HTMLElement} */ ($(`[data-id="${st.id}"]`));
+  check('portfolio shows the cost until there are prices', pfEl.querySelector('.pf-value').textContent === '$3,000.00'
+    && /No prices yet/.test(pfEl.textContent) && /Waiting for data/.test(stEl.textContent), pfEl.textContent);
+  app.portfolio.setQuotes({ ZZZT: { price: 200, prevClose: 190, at: Date.now() } });
+  await sleep(450);
+  check('with prices: value, today and total gain', pfEl.querySelector('.pf-value').textContent === '$4,000.00'
+    && /Today\+\$200\.00\+5\.26%/.test(pfEl.textContent) && /Total gain\+\$1,000\.00\+33\.33%/.test(pfEl.textContent)
+    && pfEl.querySelector('.pf-metric.is-up') !== null, pfEl.textContent);
+  check('a stat tile follows the portfolio value', stEl.querySelector('.st-value').textContent === '$4,000.00'
+    && stEl.querySelector('.st-label').textContent === 'Portfolio value', stEl.textContent);
+  check('holdings rows show value and gain', /\$4,000\.00/.test(hlEl.querySelector('.hl-row').textContent)
+    && hlEl.querySelector('.hl-row .is-up')?.textContent === '+$1,000.00 (+33.33%)', hlEl.querySelector('.hl-row').textContent);
+  app.portfolio.setQuotes({ ZZZT: { price: 120, prevClose: 130, at: Date.now() } });
+  await sleep(450);
+  check('losses read as losses', /Total gain−\$600\.00−20\.00%/.test(pfEl.textContent) && pfEl.querySelector('.pf-metric.is-down') !== null, pfEl.textContent);
+
+  // Picking a source in a stat tile's settings takes its label and format
+  const st2 = app.widgets.add('stat');
+  await sleep(450);
+  /** @type {HTMLElement} */ ($(`[data-id="${st2.id}"] .widget-cfg`)).click();
+  await sleep(300);
+  const sel = /** @type {HTMLSelectElement} */ (sheetTop().querySelector('select'));
+  sel.value = 'portfolio-gain-pct';
+  sel.dispatchEvent(new win.Event('change', { bubbles: true }));
+  await sleep(450);
+  const st2p = app.widgets.get(st2.id).props;
+  check('choosing a portfolio source sets the tile up', st2p.source === 'portfolio-gain-pct' && st2p.format === 'percent' && st2p.label === ''
+    && /Total gain \(%\)/.test($(`[data-id="${st2.id}"] .st-label`).textContent) && /[−-]20%/.test($(`[data-id="${st2.id}"] .st-value`).textContent),
+  `${JSON.stringify(st2p)} ${$(`[data-id="${st2.id}"]`).textContent}`);
+  win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await sleep(300);
+  app.portfolio.setQuotes({});
 }
