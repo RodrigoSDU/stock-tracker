@@ -740,9 +740,11 @@ async function main() {
     win.URL.createObjectURL = realCreate;
     win.HTMLAnchorElement.prototype.click = realClick;
   }
+  await sleep(300);
   const file = exported ? JSON.parse(await exported.text()) : null;
   check('"Back up" exports, then the reminder goes', !banner() && app.backup.last() > Date.now() - 5000 && settingsBadge()?.hasAttribute('hidden') !== false
-    && !!file?.data?.layout && !Object.keys(file.data).some((k) => k.startsWith('meta/')), file ? Object.keys(file.data).join() : 'no file');
+    && !!file?.data?.layout && !Object.keys(file.data).some((k) => k.startsWith('meta/')),
+  `banner: ${!!banner()}, last: ${Date.now() - app.backup.last()}ms ago, badge hidden: ${settingsBadge()?.hasAttribute('hidden')}, keys: ${file ? Object.keys(file.data).join() : 'no file'}`);
   app.config.backupReminder = prevReminder;
   for (const k of ['lastBackup', 'backupSnooze', 'dataSince']) localStorage.removeItem(metaKey(k));
   app.backup.checkReminder();
