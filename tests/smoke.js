@@ -733,6 +733,7 @@ async function main() {
   const realClick = win.HTMLAnchorElement.prototype.click;
   win.URL.createObjectURL = (blob) => { exported = blob; return 'blob:zz-test'; };
   win.HTMLAnchorElement.prototype.click = function () {};
+  const clickedAt = Date.now();
   try {
     /** @type {HTMLElement} */ ([...banner().querySelectorAll('button')].find((b) => b.textContent === 'Back up')).click();
     await sleep(100);
@@ -742,9 +743,9 @@ async function main() {
   }
   await sleep(300);
   const file = exported ? JSON.parse(await exported.text()) : null;
-  check('"Back up" exports, then the reminder goes', !banner() && app.backup.last() > Date.now() - 5000 && settingsBadge()?.hasAttribute('hidden') !== false
+  check('"Back up" exports, then the reminder goes', !banner() && app.backup.last() >= clickedAt && settingsBadge()?.hasAttribute('hidden') !== false
     && !!file?.data?.layout && !Object.keys(file.data).some((k) => k.startsWith('meta/')),
-  `banner: ${!!banner()}, last: ${Date.now() - app.backup.last()}ms ago, badge hidden: ${settingsBadge()?.hasAttribute('hidden')}, keys: ${file ? Object.keys(file.data).join() : 'no file'}`);
+  `banner: ${!!banner()}, last: ${app.backup.last() - clickedAt}ms after the click, badge hidden: ${settingsBadge()?.hasAttribute('hidden')}, keys: ${file ? Object.keys(file.data).join() : 'no file'}`);
   app.config.backupReminder = prevReminder;
   for (const k of ['lastBackup', 'backupSnooze', 'dataSince']) localStorage.removeItem(metaKey(k));
   app.backup.checkReminder();
