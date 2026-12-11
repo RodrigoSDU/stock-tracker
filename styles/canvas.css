@@ -37,3 +37,14 @@
 .canvas.animate .drop-preview { transition: transform 120ms var(--ease), width 120ms var(--ease), height 120ms var(--ease); }
 
 body.edit-mode, body.is-dragging { -webkit-user-select: none; user-select: none; }
+
+/* Backup reminder (core/backup-reminder.js) */
+.backup-banner {
+  width: calc(100% - 20px); max-width: calc(var(--canvas-max, 760px) - 20px); margin: 10px auto 0;
+  display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap;
+  padding: 10px 12px 10px 14px; border-radius: 14px;
+  background: var(--accent-dim, var(--surface)); border: 1px solid var(--border); color: var(--text);
+}
+.backup-banner-text { flex: 1 1 220px; margin: 0; font-size: 0.85rem; line-height: 1.35; }
+.backup-banner-actions { display: flex; gap: 8px; margin-left: auto; }
+.backup-banner-actions .btn { min-height: 36px; padding: 0 14px; }

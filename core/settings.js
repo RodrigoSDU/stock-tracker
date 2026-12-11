@@ -6,6 +6,7 @@
 import { prefs, layout } from './state.js';
 import { setColumns, orphanedKeys, cleanOrphans } from './layout.js';
 import { exportBackup, importBackup, resetAll } from './backup.js';
+import { lastBackup, ago } from './backup-reminder.js';
 import { usage, STORAGE_LIMIT } from './storage.js';
 import { isStandalone, isIOS, canPromptInstall, promptInstall, isPersisted, requestPersistence } from './install.js';
 import { h, clear } from './ui/dom.js';
@@ -191,7 +192,8 @@ export function openSettings(config) {
     storageSection(),
 
     section('Data',
-      h('p', { class: 'form-hint section-hint' }, 'Everything is stored in this browser only. Export a backup to move it or keep it safe.'),
+      h('p', { class: 'form-hint section-hint' }, 'Everything is stored in this browser only. Export a backup to move it or keep it safe.',
+        ` Last backup on this device: ${lastBackup() ? ago(lastBackup()) : 'none yet'}.`),
       h('div', { class: 'button-row' },
         button({ label: 'Export', iconName: 'download', onClick: () => exportBackup(config) }),
         button({ label: 'Import', iconName: 'upload', onClick: () => fileInput.click() }),

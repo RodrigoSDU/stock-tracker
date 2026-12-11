@@ -23,6 +23,8 @@ import { refreshAll, openExpanded } from './canvas.js';
 import { every } from './time.js';
 import { collection } from './data.js';
 import { getJSON, NetError, clearNetCache } from './net.js';
+import { exportBackup } from './backup.js';
+import { lastBackup, check as checkBackupReminder } from './backup-reminder.js';
 
 /**
  * @typedef {ReturnType<typeof createApi>} Api
@@ -64,6 +66,13 @@ export function createApi(config) {
 
     /** Fetch JSON with cache, timeout and retries. Hosts must be in the CSP connect-src. */
     net: { getJSON, NetError, clearCache: clearNetCache },
+
+    /**
+     * Backups: export() downloads one; last() is when this device last made
+     * (or imported) one, in ms (0 = never); checkReminder() re-checks the
+     * backup reminder now (e.g. after your app's data changed).
+     */
+    backup: { export: () => exportBackup(config), last: lastBackup, checkReminder: checkBackupReminder },
 
     /** Clock-aligned shared timer: every('minute', fn) → stop(). Prefer ctx.every in widgets. */
     every,

@@ -14,6 +14,8 @@ import { initTheme } from './theme.js';
 import { initHeader } from './header.js';
 import { initCanvas } from './canvas.js';
 import { initInteract } from './interact.js';
+import { initBackupReminder } from './backup-reminder.js';
+import { exportBackup } from './backup.js';
 import { h } from './ui/dom.js';
 import { toast } from './ui/toast.js';
 
@@ -83,6 +85,7 @@ function start() {
   const canvasEl = document.getElementById('canvas');
   initCanvas(cfg, canvasEl);
   initInteract(canvasEl);
+  initBackupReminder(cfg, () => exportBackup(cfg));
 
   if (dropped) toast(`${dropped} damaged widget${dropped > 1 ? 's were' : ' was'} removed.`, { type: 'error' });
   if (isStandalone()) requestPersistence(); // installed apps are usually granted this silently

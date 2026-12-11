@@ -88,6 +88,16 @@ export default {
   refreshOnResume: 5,
 
   /**
+   * Backup reminder: a banner (Back up / Later) when the last backup is
+   * `days` old, or `firstDays` after data first appeared if there's never
+   * been one. hasData() says whether there's anything worth saving
+   * (default: any widget on the canvas). days: 0 turns it off.
+   * Browsers can clear a site's storage (Safari: after 7 days without a
+   * visit), so apps that hold data people can't re-create should turn it on.
+   */
+  backupReminder: { days: 0, firstDays: 3 },
+
+  /**
    * Extra header buttons, placed before the built-in ones.
    * { id, icon, title, onClick(api) }: `icon` is a name from core/ui/icons.js.
    */
