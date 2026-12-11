@@ -166,6 +166,8 @@ async function main() {
   /** @type {HTMLElement} */ (cards[1]).click();
   await sleep(450);
   check('adding a widget renders it', doc.querySelectorAll('.widget').length === count + 1);
+  win.__testApi.widgets.remove(saved().at(-1).id);   // apps' types may have hooks (refresh…) later checks don't expect
+  await sleep(450);
 
   // ── Expanded view (note) ──
   $('[data-id="n1"] .note-expand').click();
