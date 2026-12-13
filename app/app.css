@@ -7,6 +7,8 @@
 /* ── Buy form ── */
 .lf { display: flex; flex-direction: column; }
 .lf-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lf-mode { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 2px 0 10px; }
+.lf-mode-label { font-size: 0.85rem; color: var(--muted); }
 .lf-error:empty { display: none; }
 .lf-error { margin-top: 4px; font-size: 0.8rem; color: var(--red); }
 .lf .input[aria-invalid] { border-color: var(--red); }

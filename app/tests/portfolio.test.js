@@ -1,6 +1,6 @@
 import { test, eq } from '../../tests/harness.js';
 import {
-  cents, normalizeSymbol, parseShares, parsePrice, validateLot, positions, totals,
+  cents, normalizeSymbol, parseShares, parsePrice, parseTotal, lotCost, validateLot, positions, totals,
   money, sharePrice, percent, shareCount, direction,
 } from '../lib/portfolio.js';
 
@@ -19,7 +19,7 @@ test('portfolio: amounts', () => {
 
 test('portfolio: checking a buy', () => {
   eq(validateLot({ symbol: 'aapl', shares: '10', price: '150', date: '2026-03-02', note: ' first ' }, '2026-12-10'),
-    { lot: { symbol: 'AAPL', shares: 10, price: 150, date: '2026-03-02', note: 'first' } });
+    { lot: { symbol: 'AAPL', shares: 10, price: 150, date: '2026-03-02', note: 'first', total: null } });
   eq(Object.keys(validateLot({ symbol: 'nope!', shares: '0', price: 'x' }).errors), ['symbol', 'shares', 'price']);
   eq(Object.keys(validateLot({ symbol: 'A', shares: '1', price: '1', date: '2027-01-01' }, '2026-12-10').errors), ['date']);
   eq(validateLot({ symbol: 'A', shares: '1', price: '1' }).lot.date, '');
@@ -62,4 +62,17 @@ test('portfolio: formatting', () => {
   eq([percent(0.0321), percent(-0.005), percent(0), percent(0.00001), percent(null)], ['+3.21%', '−0.50%', '0.00%', '0.00%', '—']);
   eq([shareCount(10), shareCount(2.5), shareCount(1234.123456)], ['10', '2.5', '1,234.123456']);
   eq([direction(1), direction(-0.01), direction(0), direction(null), cents(1.005 + 0)], ['up', 'down', 'flat', 'flat', 1]);
+});
+
+test('buys entered as a total: exact cost, price worked out', () => {
+  const { lot } = validateLot({ symbol: 'zza', shares: '3', price: '1,000', mode: 'total' }, '2026-12-13');
+  eq(lot, { symbol: 'ZZA', shares: 3, price: 333.333333, date: '', note: '', total: 1000 });
+  eq(validateLot({ symbol: 'ZZA', shares: '3', price: 'x', mode: 'total' }).errors, { price: 'Enter the total you paid' });
+  eq(validateLot({ symbol: 'ZZA', shares: '2', price: '10' }).lot.total, null);   // per share: no total
+  eq(validateLot({ symbol: 'ZZA', shares: '1', price: '0', mode: 'total' }).lot.price, 0);   // a gift
+  eq(parseTotal('1,234.567'), 1234.57);
+  // The total is the cost, to the cent: 3 × 333.333333 would be 999.999999
+  const p = positions([{ symbol: 'ZZA', shares: 3, price: 333.333333, total: 1000 }, { symbol: 'ZZA', shares: 1, price: 10 }], { ZZA: { price: 400 } });
+  eq([p[0].cost, p[0].value, p[0].gain], [1010, 1600, 590]);
+  eq(lotCost({ shares: 2, price: 5, total: null }), 10);
 });

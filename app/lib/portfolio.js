@@ -2,7 +2,9 @@
  * Portfolio maths (pure, no DOM; unit-tested in app/tests/portfolio.test.js).
  *
  * The data is a list of buys ("lots"), entered by hand:
- *   { id, symbol: 'AAPL', shares: 10, price: 182.5, date: '2026-03-02' | '', note: '' }
+ *   { id, symbol: 'AAPL', shares: 10, price: 182.5, date: '2026-03-02' | '', note: '', total?: 1825 }
+ * `total` is set when the buy was entered as a total amount: it's the exact
+ * cost, and `price` is worked out from it (total ÷ shares).
  * Positions are always worked out from the lots, never stored.
  *
  * Money: prices and shares are plain numbers (fractional shares and
@@ -50,9 +52,22 @@ export function parsePrice(input) {
   return Math.round(n * 1e4) / 1e4;
 }
 
+const MAX_TOTAL = 1e11;
+
+/** Total paid in dollars: 0 or more, rounded to cents. */
+export function parseTotal(input) {
+  const n = parseAmount(input, { allowZero: true });
+  if (n === null || n > MAX_TOTAL) return null;
+  return cents(n);
+}
+
+/** What a buy cost: the total entered, or shares × price. */
+export const lotCost = (l) => (Number.isFinite(l.total) ? l.total : l.shares * l.price);
+
 /**
  * Check a buy from the form. Returns { lot } or { errors: { field: message } }.
- * @param {{ symbol?: any, shares?: any, price?: any, date?: any, note?: any }} input
+ * @param {{ symbol?: any, shares?: any, price?: any, date?: any, note?: any, mode?: string }} input
+ *   mode 'total': `price` holds the total paid for all the shares
  * @param {string} [today]  'YYYY-MM-DD', to refuse buys in the future
  */
 export function validateLot(input, today) {
@@ -61,13 +76,17 @@ export function validateLot(input, today) {
   if (!symbol) errors.symbol = 'Enter a US ticker, like AAPL or BRK.B';
   const shares = parseShares(input.shares);
   if (shares === null) errors.shares = 'Enter a number of shares above 0';
-  const price = parsePrice(input.price);
-  if (price === null) errors.price = 'Enter the price you paid per share';
+  const byTotal = input.mode === 'total';
+  const total = byTotal ? parseTotal(input.price) : null;
+  let price = byTotal ? null : parsePrice(input.price);
+  if (byTotal && total === null) errors.price = 'Enter the total you paid';
+  else if (!byTotal && price === null) errors.price = 'Enter the price you paid per share';
+  if (byTotal && total !== null && shares) price = Math.round((total / shares) * 1e6) / 1e6;
   const date = String(input.date ?? '').trim();
   if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) errors.date = 'Use a date like 2026-03-02';
   else if (date && today && date > today) errors.date = 'The buy date can’t be in the future';
   if (Object.keys(errors).length) return { errors };
-  return { lot: { symbol, shares, price, date, note: String(input.note ?? '').trim().slice(0, 200) } };
+  return { lot: { symbol, shares, price, date, note: String(input.note ?? '').trim().slice(0, 200), total: byTotal ? total : null } };
 }
 
 /**
@@ -95,7 +114,7 @@ export function positions(lots, quotes = {}) {
   }
   const out = [...bySymbol].map(([symbol, list]) => {
     const shares = Math.round(list.reduce((s, l) => s + l.shares, 0) * 1e6) / 1e6;
-    const cost = cents(list.reduce((s, l) => s + l.shares * l.price, 0));
+    const cost = cents(list.reduce((s, l) => s + lotCost(l), 0));
     const q = quotes[symbol];
     const price = q && Number.isFinite(q.price) && q.price > 0 ? q.price : null;
     const value = price === null ? null : cents(shares * price);

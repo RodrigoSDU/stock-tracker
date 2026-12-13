@@ -49,11 +49,28 @@ export default async function appSmoke(t) {
   await sleep(300);
   sheet = sheetTop();
   fill(sheet, ['ZZZT', '5', '180', '', '']);
+  // Switch to entering the total: what's typed is converted (5 × $180 = $900)
+  /** @type {HTMLElement} */ ([...sheet.querySelectorAll('.lf-mode .seg-btn')].find((b) => b.textContent === 'Total')).click();
+  await sleep(50);
+  const costIn = /** @type {HTMLInputElement} */ (sheet.querySelectorAll('.lf input')[2]);
+  check('switching to a total converts the amount', costIn.value === '900' && /Total paid/.test(sheet.textContent)
+    && sheet.querySelector('.lf-total').textContent === '$900.00 for 5 shares = $180.00 each', `${costIn.value} | ${sheet.querySelector('.lf-total').textContent}`);
+  fill(sheet, [null, null, '900.10', null, null]);
   clickAction(sheet, 'Add');
   await sleep(500);
   const lots = savedLots();
-  check('adding buys saves them', lots.length === 2 && lots[0].symbol === 'ZZZT' && lots[0].shares === 10 && lots[0].price === 150
-    && lots[0].note === 'test buy' && preview === '10 × $150.00 = $1,500.00', JSON.stringify(lots));
+  check('adding buys saves them; a total is kept exactly', lots.length === 2 && lots[0].symbol === 'ZZZT' && lots[0].shares === 10 && lots[0].price === 150
+    && lots[0].note === 'test buy' && preview === '10 × $150.00 = $1,500.00' && lots[0].total === null
+    && lots[1].total === 900.1 && lots[1].price === 180.02, JSON.stringify(lots));
+  // Put the cost back to the exact $180 a share the checks below expect, through the form in total mode
+  /** @type {HTMLElement} */ (hlEl.querySelector('[aria-label="Add a stock"]')).click();
+  await sleep(300);
+  check('the form remembers total mode', /Total paid/.test(sheetTop().textContent));
+  win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await sleep(300);
+  localStorage.removeItem(`${ID}:app/costMode`);
+  app.portfolio.lots.update(lots[1].id, { total: 900, price: 180 });
+  await sleep(300);
   const rows = hlEl.querySelectorAll('.hl-row');
   check('two buys of one stock make one position', rows.length === 1 && rows[0].querySelector('.hl-symbol').textContent === 'ZZZT'
     && /15 sh · avg \$160\.00/.test(rows[0].textContent) && rows[0].querySelector('.hl-value').textContent === '$2,400.00'

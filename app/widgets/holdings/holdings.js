@@ -12,7 +12,7 @@ const fill = (el, ...children) => { el.replaceChildren(); append(el, children); 
 import { icon } from '../../../core/ui/icons.js';
 import { button, segmented } from '../../../core/ui/form.js';
 import { openLotForm } from '../../lib/lot-form.js';
-import { money, sharePrice, percent, shareCount, direction } from '../../lib/portfolio.js';
+import { money, sharePrice, percent, shareCount, direction, lotCost } from '../../lib/portfolio.js';
 import { snapshot, subscribe, getStatus } from '../../lib/live.js';
 import { refreshPrices } from '../../lib/prices.js';
 
@@ -119,7 +119,7 @@ export default {
           },
           h('span', { class: 'hl-x-lot-date' }, l.date || 'No date'),
           h('span', { class: 'hl-x-lot-main' }, `${shareCount(l.shares)} × ${sharePrice(l.price)}`, l.note ? h('span', { class: 'hl-x-lot-note' }, l.note) : null),
-          h('span', { class: 'hl-x-lot-total' }, money(l.shares * l.price)),
+          h('span', { class: 'hl-x-lot-total' }, money(lotCost(l))),
           icon('edit', { size: 14 }))))))));
     };
     render();

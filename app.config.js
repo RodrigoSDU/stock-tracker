@@ -143,6 +143,6 @@ export default {
     startPrices();                   // live prices, once a Finnhub key is set
     startHistory();                  // one value snapshot a day, for the history chart
     lots.subscribe(() => api.backup.checkReminder());   // the first stock starts the backup clock
-    /** @type {any} */ (api).portfolio = { ...live, refreshPrices, history, watchlist };   // for tests and the console
+    /** @type {any} */ (api).portfolio = { ...live, refreshPrices, history, watchlist, lots };   // for tests and the console
   },
 };
